@@ -24,6 +24,7 @@ Future<void> customTransferEqualizerAnimation(
   await sendAnimationFrames(
     label: 'Equalizer',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

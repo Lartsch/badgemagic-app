@@ -24,6 +24,7 @@ Future<void> customTransferDiagonalAnimation(
   await sendAnimationFrames(
     label: 'Diagonal',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

@@ -22,6 +22,7 @@ Future<void> customTransferBeatingHeartsAnimation(
   await sendAnimationFrames(
     label: 'Beating Hearts',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

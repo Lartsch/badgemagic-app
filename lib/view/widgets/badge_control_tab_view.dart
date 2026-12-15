@@ -1,3 +1,5 @@
+import 'package:badgemagic/badge_animation/custom/custom_fx_catalog.dart';
+import 'package:badgemagic/view/widgets/custom_fx_tab.dart';
 import 'package:badgemagic/view/widgets/home_screen_tabs.dart';
 import 'package:badgemagic/view/widgets/speed_dial.dart';
 import 'package:badgemagic/view/widgets/transition_tab.dart';
@@ -9,6 +11,8 @@ class BadgeControlTabView extends StatelessWidget {
   final ValueChanged<bool>? onDialInteracting;
   final ValueChanged<String> onGifSelected;
   final String? selectedGifPath;
+  final ValueChanged<CustomFx>? onFxSelected;
+  final String? selectedFxId;
 
   const BadgeControlTabView({
     super.key,
@@ -16,6 +20,8 @@ class BadgeControlTabView extends StatelessWidget {
     required this.onGifSelected,
     this.onDialInteracting,
     this.selectedGifPath,
+    this.onFxSelected,
+    this.selectedFxId,
   });
 
   @override
@@ -37,6 +43,10 @@ class BadgeControlTabView extends StatelessWidget {
           AnimationTab(
             onGifSelected: onGifSelected,
             selectedGifPath: selectedGifPath,
+          ),
+          CustomFxTab(
+            onFxSelected: onFxSelected,
+            selectedFxId: selectedFxId,
           ),
         ],
       ),

@@ -1,0 +1,62 @@
+import 'dart:math' as math;
+
+import 'fx_support.dart';
+import 'pixel_text.dart';
+
+// Physical grid, mirroring led_badge.py's module constants
+// (W_PHYS = 44, H = 11).
+const int _wPhys = 44;
+const int _h = 11;
+
+/// Port of `led_badge.py::fx_sinescroll` — Amiga-style vertical sine-wave
+/// scrolling text + emoji banner. Pure timeline math, no RNG.
+///
+/// Reference:
+/// ```python
+/// def fx_sinescroll(n_frames, text=None, **_):
+///     msg = text if text else "38C3 🚀 HACK THE PLANET 👾 "
+///     if not msg.endswith("   "):
+///         msg = msg.rstrip() + "   "
+///     banner = render_pixel_text(msg)
+///     bh, bw = banner.shape
+///     for f in range(n_frames):
+///         scroll_x = int(round((f / n_frames) * bw))
+///         phase = 2 * math.pi * f / n_frames
+///         for col in range(W_PHYS):
+///             src_col = (scroll_x + col) % bw
+///             y_offset = int(round(2.0 + 2.0 * math.sin(col * 0.22 + phase * 3)))
+///             for r in range(bh):
+///                 dst_r = r + y_offset
+///                 if 0 <= dst_r < H and banner[r, src_col]:
+///                     grid[dst_r, col] = True
+///     return frames
+/// ```
+List<List<List<bool>>> fxSinescroll({required int nFrames, String? text}) {
+  String msg =
+      (text == null || text.isEmpty) ? '38C3 \u{1F680} HACK THE PLANET \u{1F47E} ' : text;
+  if (!msg.endsWith('   ')) {
+    msg = '${rstripText(msg)}   ';
+  }
+  final PixelText banner = renderPixelText(msg);
+  final int bw = banner.width;
+
+  final List<List<List<bool>>> frames = <List<List<bool>>>[];
+  for (int f = 0; f < nFrames; f++) {
+    final List<List<bool>> grid =
+        List<List<bool>>.generate(_h, (_) => List<bool>.filled(_wPhys, false));
+    final int scrollX = fxRound((f / nFrames) * bw);
+    final double phase = 2 * math.pi * f / nFrames;
+    for (int col = 0; col < _wPhys; col++) {
+      final int srcCol = (scrollX + col) % bw;
+      final int yOffset = fxRound(2.0 + 2.0 * math.sin(col * 0.22 + phase * 3));
+      for (int r = 0; r < banner.rows.length; r++) {
+        final int dstR = r + yOffset;
+        if (0 <= dstR && dstR < _h && banner.rows[r][srcCol]) {
+          grid[dstR][col] = true;
+        }
+      }
+    }
+    frames.add(grid);
+  }
+  return frames;
+}

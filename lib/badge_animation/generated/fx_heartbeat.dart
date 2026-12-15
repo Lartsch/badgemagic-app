@@ -1,0 +1,81 @@
+import 'dart:math' as math;
+
+import 'fx_support.dart';
+
+// Physical grid, mirroring led_badge.py's module constants
+// (W_PHYS = 44, H = 11).
+const int _wPhys = 44;
+const int _h = 11;
+
+/// Port of `led_badge.py::fx_heartbeat` — hospital ICU ECG cardiac monitor
+/// with a sweeping erase gap and a pulsing heart. Pure math (deterministic
+/// index arithmetic), no RNG.
+///
+/// Reference: the full `fx_heartbeat` body in `custom-animations/led_badge.py`.
+const List<int> _ecgCycle = <int>[
+  0, 0, -1, -1, 0, 1, -6, 4, -1, 0, 0, -1, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+];
+const List<List<int>> _heartBig = <List<int>>[
+  <int>[0, 1, 0, 1, 0],
+  <int>[1, 1, 1, 1, 1],
+  <int>[1, 1, 1, 1, 1],
+  <int>[0, 1, 1, 1, 0],
+  <int>[0, 0, 1, 0, 0],
+];
+const List<List<int>> _heartSmall = <List<int>>[
+  <int>[0, 0, 0, 0, 0],
+  <int>[0, 1, 0, 1, 0],
+  <int>[0, 1, 1, 1, 0],
+  <int>[0, 0, 1, 0, 0],
+  <int>[0, 0, 0, 0, 0],
+];
+
+List<List<List<bool>>> fxHeartbeat({required int nFrames, String? text}) {
+  final List<List<List<bool>>> frames = <List<List<bool>>>[];
+  for (int f = 0; f < nFrames; f++) {
+    final List<List<bool>> grid = List.generate(
+        _h, (_) => List<bool>.filled(_wPhys, false));
+    // int((f / n_frames) * W_PHYS * 2) % W_PHYS
+    final int sweepX =
+        ((f / nFrames) * _wPhys * 2).toInt() % _wPhys;
+
+    int? prevY;
+    for (int x = 0; x < _wPhys; x++) {
+      final int distAhead = fxMod(x - sweepX, _wPhys);
+      if (1 <= distAhead && distAhead <= 4) {
+        prevY = null;
+        continue;
+      }
+      final int py =
+          math.max(0, math.min(_h - 1, 6 + _ecgCycle[x % _ecgCycle.length]));
+      grid[py][x] = true;
+      if (prevY != null && (py - prevY).abs() > 1) {
+        final int step = py > prevY ? 1 : -1;
+        for (int midY = prevY + step; midY != py; midY += step) {
+          grid[midY][x] = true;
+        }
+      }
+      prevY = py;
+    }
+
+    final int curY = math.max(
+        0, math.min(_h - 1, 6 + _ecgCycle[sweepX % _ecgCycle.length]));
+    if (curY > 0) {
+      grid[curY - 1][sweepX] = true;
+    }
+
+    final int beatPhase = sweepX % _ecgCycle.length;
+    final List<List<int>> sprite =
+        (5 <= beatPhase && beatPhase <= 9) ? _heartBig : _heartSmall;
+    for (int r = 0; r < 5; r++) {
+      for (int c = 0; c < 5; c++) {
+        if (sprite[r][c] == 1) {
+          grid[r][_wPhys - 6 + c] = true;
+        }
+      }
+    }
+
+    frames.add(grid);
+  }
+  return frames;
+}

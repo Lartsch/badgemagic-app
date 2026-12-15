@@ -46,6 +46,7 @@ Future<void> customTransferChevronAnimation(
   await sendAnimationFrames(
     label: 'Chevron',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

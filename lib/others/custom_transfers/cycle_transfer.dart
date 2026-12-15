@@ -12,6 +12,7 @@ Future<void> customTransferCycleAnimation(
   await sendAnimationFrames(
     label: 'Cycle',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

@@ -10,6 +10,10 @@ const int animationBadgeHeight = 11;
 const int animationBadgeWidth = 44;
 const int animationFrameCount = 8;
 
+/// Maps the 1..8 speed-dial level to the badge [Speed] nibble used in the
+/// packet's per-message options byte.
+Speed speedFromLevel(int level) => Speed.values[(level.clamp(1, 8) - 1)];
+
 List<List<int>> boolToIntBitmap(List<List<bool>> bitmap) {
   return bitmap.map((row) => row.map((b) => b ? 1 : 0).toList()).toList();
 }

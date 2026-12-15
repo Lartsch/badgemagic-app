@@ -64,3 +64,6 @@ untranslated.json
 .fvm/
 #vscode folder
 .vscode/android/build/
+
+
+custom-animations/

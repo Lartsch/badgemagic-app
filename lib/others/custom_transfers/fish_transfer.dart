@@ -26,6 +26,7 @@ Future<void> customTransferFishAnimation(
   await sendAnimationFrames(
     label: 'Fish',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

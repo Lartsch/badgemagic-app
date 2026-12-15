@@ -15,7 +15,7 @@ Future<void> customTransferGifAnimation(
   if (!skipAdapterCheck && !await checkAdapterState()) return;
 
   const int maxFrames = 8;
-  final Speed selectedSpeed = Speed.eight;
+  final Speed selectedSpeed = speedFromLevel(speedLevel);
   final logger = Logger();
 
   final List<List<List<bool>>> sampledFrames;

@@ -42,6 +42,8 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:badgemagic/models/mode.dart';
 import 'package:badgemagic/badge_animation/ani_gif.dart';
 import 'package:badgemagic/others/custom_transfers/gif_transfer.dart';
+import 'package:badgemagic/others/custom_transfers/custom_fx_transfer.dart';
+import 'package:badgemagic/others/custom_fx.dart';
 
 Map<int, BadgeAnimation?> animationMap = {
   0: LeftAnimation(),
@@ -89,20 +91,94 @@ class AnimationBadgeProvider extends ChangeNotifier {
   bool _isGif = false;
   List<List<List<bool>>>? _gifFrames;
 
+  bool _isCustomFx = false;
+  String? _customFxId;
+  List<String>? _customFxHex;
+  GeneratedCustomFx? _customFxGenerated;
+  bool _customFxRotate180 = false;
+  int _customFxIntervalMs = 150;
+
   bool get isGifActive => _isGif;
   List<List<List<bool>>>? get gifFrames => _gifFrames;
+
+  /// Whether a bundled custom animation (custom-fx) is the active mode.
+  bool get isCustomFxActive => _isCustomFx;
+
+  /// Stable id of the active custom animation, or null.
+  String? get customFxId => _customFxId;
+
+  /// Whether custom animations are flashed rotated 180° (script's
+  /// `--rotate-180` option).
+  bool get customFxRotate180 => _customFxRotate180;
 
   final Set<BadgeEffect?> _currentEffect = {};
 
   void playGif(List<List<List<bool>>> frames) {
     _gifFrames = frames;
     _isGif = true;
+    _isCustomFx = false;
+    _customFxId = null;
+    _customFxHex = null;
     _animationIndex = 0;
     _currentAnimation = GifBadgeAnimation(frames);
     _animationSpeed = 150000;
     _timer?.cancel();
     startTimer();
     notifyListeners();
+  }
+
+  /// Activates a generated custom animation (see [generateCustomFx]).
+  ///
+  /// Playback mirrors the GIF path frame-for-frame, but [GeneratedCustomFx.
+  /// hexSegments] keeps the full-length payload so transfers use one
+  /// Mode.animation message instead of the 8-frame Mode.fixed split.
+  void playCustomFx({
+    required String id,
+    required GeneratedCustomFx generated,
+    int? previewIntervalMs,
+  }) {
+    _isCustomFx = true;
+    _customFxId = id;
+    _customFxGenerated = generated;
+    if (previewIntervalMs != null) _customFxIntervalMs = previewIntervalMs;
+    _isGif = false;
+    _gifFrames = null;
+    _applyCustomFxFrames();
+    notifyListeners();
+  }
+
+  /// (Re)computes preview frames + transfer payload for the active custom
+  /// effect, honoring the rotate-180 toggle.
+  void _applyCustomFxFrames() {
+    final GeneratedCustomFx generated = _customFxGenerated!;
+    final List<List<List<bool>>> frames = _customFxRotate180
+        ? rotateFxFrames(generated.frames)
+        : generated.frames;
+    _customFxHex = _customFxRotate180
+        ? packCustomFxHex(frames)
+        : generated.hexSegments;
+    _animationIndex = 0;
+    _currentAnimation = GifBadgeAnimation(frames);
+    _animationSpeed = _customFxIntervalMs * 1000;
+    _timer?.cancel();
+    startTimer();
+  }
+
+  /// Toggles the script's rotate-180 flash option for custom animations.
+  void setCustomFxRotate180(bool rotate) {
+    if (rotate == _customFxRotate180) return;
+    _customFxRotate180 = rotate;
+    if (_isCustomFx && _customFxGenerated != null) {
+      _applyCustomFxFrames();
+    }
+    notifyListeners();
+  }
+
+  void clearCustomFx() {
+    _isCustomFx = false;
+    _customFxId = null;
+    _customFxHex = null;
+    _customFxGenerated = null;
   }
 
   void clearGif() {
@@ -113,6 +189,7 @@ class AnimationBadgeProvider extends ChangeNotifier {
   List<List<bool>> getPaintGrid() => _paintGrid;
 
   bool isSpecialAnimationSelected() {
+    if (_isCustomFx) return true;
     int idx = getAnimationIndex() ?? 0;
     return [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].contains(idx);
   }
@@ -193,6 +270,7 @@ class AnimationBadgeProvider extends ChangeNotifier {
   void stopAllAnimations() {
     stopAnimation();
     clearGif();
+    clearCustomFx();
     _currentAnimation = LeftAnimation();
     _paintGrid = List.generate(11, (i) => List.generate(44, (j) => false));
     _newGrid = List.generate(11, (i) => List.generate(44, (j) => false));
@@ -230,6 +308,7 @@ class AnimationBadgeProvider extends ChangeNotifier {
     if (animation is! GifBadgeAnimation) {
       clearGif();
     }
+    clearCustomFx();
 
     _animationIndex = 0;
     _currentAnimation = animation ?? LeftAnimation();
@@ -360,7 +439,8 @@ class AnimationBadgeProvider extends ChangeNotifier {
       String message, Converters converters, bool isInverted) async {
     if (message.isNotEmpty) {
       clearGif();
-    } else if (_isGif) {
+      clearCustomFx();
+    } else if (_isGif || _isCustomFx) {
       return;
     }
     bool isSpecial = isSpecialAnimationSelected();
@@ -411,6 +491,10 @@ class AnimationBadgeProvider extends ChangeNotifier {
 
     if (isGifActive) {
       await customTransferGifAnimation(sink, _gifFrames!, selectedSpeed);
+      return null;
+    }
+    if (isCustomFxActive && _customFxHex != null) {
+      await customTransferFxAnimation(sink, _customFxHex!, selectedSpeed);
       return null;
     }
     final int aniIndex = getAnimationIndex() ?? 0;
@@ -701,6 +785,12 @@ class AnimationBadgeProvider extends ChangeNotifier {
     if (isGifActive && _gifFrames != null) {
       await transferGifAnimation(badgeData, _gifFrames!, speedLevel,
           sink: capture, skipAdapterCheck: true);
+      return payload;
+    }
+
+    if (isCustomFxActive && _customFxHex != null) {
+      await customTransferFxAnimation(capture, _customFxHex!, speedLevel,
+          skipAdapterCheck: true);
       return payload;
     }
 

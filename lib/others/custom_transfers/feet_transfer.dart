@@ -31,6 +31,7 @@ Future<void> customTransferFeetAnimation(
   await sendAnimationFrames(
     label: 'Feet',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

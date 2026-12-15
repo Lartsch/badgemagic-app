@@ -27,6 +27,7 @@ Future<void> customTransferCupidAnimation(
   await sendAnimationFrames(
     label: 'Cupid',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

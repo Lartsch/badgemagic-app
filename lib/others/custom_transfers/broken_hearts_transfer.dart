@@ -92,6 +92,7 @@ Future<void> customTransferBrokenHeartsAnimation(
   await sendAnimationFrames(
     label: 'Broken Hearts',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

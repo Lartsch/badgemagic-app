@@ -127,6 +127,7 @@ Future<void> customTransferPacmanAnimation(
   await sendAnimationFrames(
     label: 'Pacman',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

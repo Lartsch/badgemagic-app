@@ -18,7 +18,7 @@ class BadgeControlTabBar extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: 8.h),
       child: TabBar(
-        isScrollable: false,
+        isScrollable: true,
         indicatorSize: TabBarIndicatorSize.tab,
         labelStyle: TextStyle(
           fontSize: 14.sp,
@@ -55,6 +55,10 @@ class BadgeControlTabBar extends StatelessWidget {
           Tab(
             key: const ValueKey('tab_animation'),
             text: l10n.animation,
+          ),
+          Tab(
+            key: const ValueKey('tab_custom'),
+            text: l10n.customAnimations,
           ),
         ],
       ),

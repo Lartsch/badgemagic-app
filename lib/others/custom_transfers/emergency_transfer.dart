@@ -33,6 +33,7 @@ Future<void> customTransferEmergencyAnimation(
   await sendAnimationFrames(
     label: 'Emergency',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

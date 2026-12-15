@@ -1,0 +1,390 @@
+/// Pixel text infrastructure — verbatim port of the text-rendering half of
+/// `custom-animations/led_badge.py` (module constants, font tables, shortcode
+/// expansion, glyph rendering, fitting and per-effect budgets).
+///
+/// Pure Dart (no Flutter imports): the `fx_*` text generators and their tests
+/// share this file as the single source of truth for "what pixels does this
+/// string draw on the 44x11 panel".
+///
+/// Reference:
+/// ```python
+/// FONT_5X7 = {...}        # 95 glyphs, 0x20..0x7E, 5 bytes each (column-major)
+/// ICONS_7X7 = {...}       # 20 emoji, 7 bytes each
+/// SHORTCODES = {...}      # ':code:' -> emoji
+/// def expand_shortcodes(text): ...
+/// def render_pixel_text(text): ...   # -> bool array shaped (7, W)
+/// def fit_text(msg, max_width): ...  # -> (bitmap, cropped_text)
+/// def clamp_text_for_effect(name, text): ...
+/// ```
+library;
+
+// Physical panel geometry, mirroring led_badge.py's module constants
+// (W_PHYS = 44). Text bitmaps themselves are always 7 rows tall
+// (H = 11 only matters for the per-effect grids, not the glyphs).
+const int _wPhys = 44;
+const int _textRows = 7;
+
+/// A rendered 7-row bitmap together with its column count.
+///
+/// `rows` is always exactly 7 rows of `width` bools: `rows[r][c]` is the LED
+/// at row `r` (0 = top), column `c` (0 = left).
+class PixelText {
+  final List<List<bool>> rows;
+  final int width;
+
+  const PixelText(this.rows, this.width);
+}
+
+/// CRISP 5x7 pixel bitmap font, 95 glyphs for 0x20..0x7E.
+///
+/// Each glyph is 5 bytes; a byte is one COLUMN and bit 0 (LSB) is the TOP
+/// row, then decoded LSB-first up to bit 6 (row 6).
+const Map<String, List<int>> font5x7 = <String, List<int>>{
+  ' ': <int>[0x00, 0x00, 0x00, 0x00, 0x00],
+  '!': <int>[0x00, 0x00, 0x5F, 0x00, 0x00],
+  '"': <int>[0x00, 0x07, 0x00, 0x07, 0x00],
+  '#': <int>[0x14, 0x7F, 0x14, 0x7F, 0x14],
+  r'$': <int>[0x24, 0x2A, 0x7F, 0x2A, 0x12],
+  '%': <int>[0x23, 0x13, 0x08, 0x64, 0x62],
+  '&': <int>[0x36, 0x49, 0x55, 0x22, 0x50],
+  "'": <int>[0x00, 0x05, 0x03, 0x00, 0x00],
+  '(': <int>[0x00, 0x1C, 0x22, 0x41, 0x00],
+  ')': <int>[0x00, 0x41, 0x22, 0x1C, 0x00],
+  '*': <int>[0x14, 0x08, 0x3E, 0x08, 0x14],
+  '+': <int>[0x08, 0x08, 0x3E, 0x08, 0x08],
+  ',': <int>[0x00, 0x50, 0x30, 0x00, 0x00],
+  '-': <int>[0x08, 0x08, 0x08, 0x08, 0x08],
+  '.': <int>[0x00, 0x60, 0x60, 0x00, 0x00],
+  '/': <int>[0x20, 0x10, 0x08, 0x04, 0x02],
+  '0': <int>[0x3E, 0x51, 0x49, 0x45, 0x3E],
+  '1': <int>[0x00, 0x42, 0x7F, 0x40, 0x00],
+  '2': <int>[0x42, 0x61, 0x51, 0x49, 0x46],
+  '3': <int>[0x21, 0x41, 0x45, 0x4B, 0x31],
+  '4': <int>[0x18, 0x14, 0x12, 0x7F, 0x10],
+  '5': <int>[0x27, 0x45, 0x45, 0x45, 0x39],
+  '6': <int>[0x3C, 0x4A, 0x49, 0x49, 0x30],
+  '7': <int>[0x01, 0x71, 0x09, 0x05, 0x03],
+  '8': <int>[0x36, 0x49, 0x49, 0x49, 0x36],
+  '9': <int>[0x06, 0x49, 0x49, 0x29, 0x1E],
+  ':': <int>[0x00, 0x36, 0x36, 0x00, 0x00],
+  ';': <int>[0x00, 0x56, 0x36, 0x00, 0x00],
+  '<': <int>[0x08, 0x14, 0x22, 0x41, 0x00],
+  '=': <int>[0x14, 0x14, 0x14, 0x14, 0x14],
+  '>': <int>[0x00, 0x41, 0x22, 0x14, 0x08],
+  '?': <int>[0x02, 0x01, 0x51, 0x09, 0x06],
+  '@': <int>[0x32, 0x49, 0x79, 0x41, 0x3E],
+  'A': <int>[0x7E, 0x11, 0x11, 0x11, 0x7E],
+  'B': <int>[0x7F, 0x49, 0x49, 0x49, 0x36],
+  'C': <int>[0x3E, 0x41, 0x41, 0x41, 0x22],
+  'D': <int>[0x7F, 0x41, 0x41, 0x22, 0x1C],
+  'E': <int>[0x7F, 0x49, 0x49, 0x49, 0x41],
+  'F': <int>[0x7F, 0x09, 0x09, 0x09, 0x01],
+  'G': <int>[0x3E, 0x41, 0x49, 0x49, 0x7A],
+  'H': <int>[0x7F, 0x08, 0x08, 0x08, 0x7F],
+  'I': <int>[0x00, 0x41, 0x7F, 0x41, 0x00],
+  'J': <int>[0x20, 0x40, 0x41, 0x3F, 0x01],
+  'K': <int>[0x7F, 0x08, 0x14, 0x22, 0x41],
+  'L': <int>[0x7F, 0x40, 0x40, 0x40, 0x40],
+  'M': <int>[0x7F, 0x02, 0x0C, 0x02, 0x7F],
+  'N': <int>[0x7F, 0x04, 0x08, 0x10, 0x7F],
+  'O': <int>[0x3E, 0x41, 0x41, 0x41, 0x3E],
+  'P': <int>[0x7F, 0x09, 0x09, 0x09, 0x06],
+  'Q': <int>[0x3E, 0x41, 0x51, 0x21, 0x5E],
+  'R': <int>[0x7F, 0x09, 0x19, 0x29, 0x46],
+  'S': <int>[0x46, 0x49, 0x49, 0x49, 0x31],
+  'T': <int>[0x01, 0x01, 0x7F, 0x01, 0x01],
+  'U': <int>[0x3F, 0x40, 0x40, 0x40, 0x3F],
+  'V': <int>[0x1F, 0x20, 0x40, 0x20, 0x1F],
+  'W': <int>[0x3F, 0x40, 0x38, 0x40, 0x3F],
+  'X': <int>[0x63, 0x14, 0x08, 0x14, 0x63],
+  'Y': <int>[0x07, 0x08, 0x70, 0x08, 0x07],
+  'Z': <int>[0x61, 0x51, 0x49, 0x45, 0x43],
+  '[': <int>[0x00, 0x7F, 0x41, 0x41, 0x00],
+  r'\': <int>[0x02, 0x04, 0x08, 0x10, 0x20],
+  ']': <int>[0x00, 0x41, 0x41, 0x7F, 0x00],
+  '^': <int>[0x04, 0x02, 0x01, 0x02, 0x04],
+  '_': <int>[0x40, 0x40, 0x40, 0x40, 0x40],
+  '{': <int>[0x08, 0x7F, 0x41, 0x00, 0x00],
+  '|': <int>[0x00, 0x00, 0x7F, 0x00, 0x00],
+  '}': <int>[0x00, 0x41, 0x7F, 0x08, 0x00],
+  '~': <int>[0x08, 0x04, 0x08, 0x10, 0x08],
+};
+
+/// 7x7 pixel emojis/icons, keyed by their full String (astral-plane emoji
+/// occupy two UTF-16 code units — String-keyed maps handle that correctly).
+///
+/// Each entry is 7 bytes (rows); the renderer decodes bit 6 down to bit 0 as
+/// columns left-to-right.
+const Map<String, List<int>> icons7x7 = <String, List<int>>{
+  '\u{1F680}': <int>[0x08, 0x1C, 0x3E, 0x3E, 0x7F, 0x1C, 0x22], // :rocket:
+  '\u{2764}': <int>[0x36, 0x7F, 0x7F, 0x7F, 0x3E, 0x1C, 0x08], // :heart:
+  '\u{1F480}': <int>[0x3E, 0x7F, 0x55, 0x7F, 0x3E, 0x2A, 0x2A], // :skull:
+  '\u{1F47E}': <int>[0x22, 0x14, 0x7F, 0x5D, 0x7F, 0x7F, 0x55], // :invader:
+  '\u{1F525}': <int>[0x08, 0x18, 0x3C, 0x7E, 0x7E, 0x7E, 0x3C], // :fire:
+  '\u{26A1}': <int>[0x0C, 0x18, 0x30, 0x7E, 0x0C, 0x18, 0x30], // :zap:
+  '\u{1F642}': <int>[0x3E, 0x41, 0x55, 0x41, 0x55, 0x49, 0x3E], // :smile:
+  '\u{1F60E}': <int>[0x3E, 0x41, 0x77, 0x77, 0x41, 0x55, 0x3E], // :cool:
+  '\u{1F427}': <int>[0x1C, 0x3E, 0x2A, 0x3E, 0x7F, 0x7F, 0x36], // :linux:/:tux:
+  '\u{1F37A}': <int>[0x3C, 0x26, 0x3E, 0x26, 0x26, 0x26, 0x3C], // :beer:
+  '\u{2615}': <int>[0x14, 0x28, 0x7E, 0x7F, 0x7E, 0x7E, 0x3C], // :coffee:
+  '\u{1F3B5}': <int>[0x06, 0x05, 0x04, 0x04, 0x3C, 0x7C, 0x38], // :music:
+  '\u{2B50}': <int>[0x08, 0x08, 0x7F, 0x3E, 0x1C, 0x36, 0x22], // :star:
+  '\u{1F916}': <int>[0x1C, 0x08, 0x7F, 0x55, 0x7F, 0x49, 0x7F], // :robot:
+  '\u{2622}': <int>[0x22, 0x77, 0x36, 0x08, 0x1C, 0x1C, 0x00], // :nuke:
+  '\u{1F431}': <int>[0x42, 0x66, 0x7E, 0x5A, 0x7E, 0x3C, 0x00], // :cat:
+  '\u{1F4E1}': <int>[0x38, 0x44, 0x92, 0x28, 0x10, 0x38, 0x7C], // :wifi:/:radar:
+  '\u{1F512}': <int>[0x1C, 0x22, 0x22, 0x7F, 0x77, 0x77, 0x7F], // :lock:
+  '\u{1F511}': <int>[0x38, 0x44, 0x38, 0x10, 0x18, 0x10, 0x18], // :key:
+  '\u{1F41B}': <int>[0x22, 0x14, 0x3E, 0x7F, 0x3E, 0x7F, 0x22], // :bug:
+};
+
+/// `:shortcode:` -> emoji replacements (insertion order preserved, matching
+/// the Python dict that `expand_shortcodes` iterates).
+const Map<String, String> shortcodes = <String, String>{
+  ':rocket:': '\u{1F680}',
+  ':heart:': '\u{2764}',
+  ':skull:': '\u{1F480}',
+  ':invader:': '\u{1F47E}',
+  ':fire:': '\u{1F525}',
+  ':zap:': '\u{26A1}',
+  ':smile:': '\u{1F642}',
+  ':cool:': '\u{1F60E}',
+  ':linux:': '\u{1F427}',
+  ':tux:': '\u{1F427}',
+  ':beer:': '\u{1F37A}',
+  ':coffee:': '\u{2615}',
+  ':music:': '\u{1F3B5}',
+  ':star:': '\u{2B50}',
+  ':robot:': '\u{1F916}',
+  ':nuke:': '\u{2622}',
+  ':cat:': '\u{1F431}',
+  ':wifi:': '\u{1F4E1}',
+  ':radar:': '\u{1F4E1}',
+  ':lock:': '\u{1F512}',
+  ':key:': '\u{1F511}',
+  ':bug:': '\u{1F41B}',
+};
+
+const List<bool> _spacer = <bool>[false, false, false, false, false, false, false];
+
+/// Port of `led_badge.py::expand_shortcodes`: replace every `:code:` with
+/// its emoji, then strip every U+FE0F variation selector.
+String expandShortcodes(String text) {
+  String out = text;
+  shortcodes.forEach((String code, String emoji) {
+    out = out.replaceAll(code, emoji);
+  });
+  return out.replaceAll('\u{FE0F}', '');
+}
+
+/// Port of `led_badge.py::render_pixel_text`.
+///
+/// Renders 5x7 ASCII text mixed with 7x7 pixel emojis/shortcodes into a
+/// 7-row bool matrix:
+///  * ASCII glyphs are 5 columns + 1 spacer column (each byte of the glyph is
+///    one column, LSB-first = top row),
+///  * icons are 7 columns + 1 spacer column (bit 6 = leftmost),
+///  * the trailing spacer is popped (unless the string renders empty, which
+///    yields a 7x1 all-false matrix),
+///  * unknown characters fall back to the `?` glyph (case-folded lookup for
+///    ASCII via `toUpperCase()`).
+///
+/// Space characters: only the banner-effects' padding relies on width, the
+/// glyph itself is blank either way.
+PixelText renderPixelText(String text) {
+  final String source = expandShortcodes(text);
+  final List<List<bool>> cols = <List<bool>>[];
+
+  for (final int rune in source.runes) {
+    final String ch = String.fromCharCode(rune);
+    final List<int>? icon = icons7x7[ch];
+    if (icon != null) {
+      // bit 6 first -> leftmost column.
+      for (int bit = 6; bit >= 0; bit--) {
+        cols.add(<bool>[
+          for (final int row in icon) ((row >> bit) & 1) == 1,
+        ]);
+      }
+      cols.add(_spacer);
+    } else {
+      final List<int>? glyph = font5x7[ch.toUpperCase()] ?? font5x7['?'];
+      // Each byte is one column; bit 0 (LSB) is the top row.
+      for (final int byte in glyph!) {
+        cols.add(<bool>[
+          for (int bit = 0; bit < 7; bit++) ((byte >> bit) & 1) == 1,
+        ]);
+      }
+      cols.add(_spacer);
+    }
+  }
+
+  if (cols.isEmpty) {
+    return PixelText(
+        List<List<bool>>.generate(_textRows, (_) => List<bool>.filled(1, false)), 1);
+  }
+  if (cols.length > 1) {
+    cols.removeLast(); // trailing spacer popped
+  }
+  final int width = cols.length;
+  return PixelText(
+    List<List<bool>>.generate(
+        _textRows, (int r) => List<bool>.generate(width, (int c) => cols[c][r])),
+    width,
+  );
+}
+
+/// Rendered pixel width of [s] (emoji-aware: a 7x7 icon is 7px, an ASCII
+/// glyph 6px including its inter-glyph spacer). Helper used by the per-effect
+/// text budgets below.
+int textPx(String s) => renderPixelText(s).width;
+
+/// Port of `led_badge.py::fit_text` (also spelled `fit_text` in prose): the
+/// longest prefix of [msg] whose bitmap fits [maxWidth] columns.
+///
+/// Cropping happens on glyph boundaries only, so a 5x7 letter or a 7x7 emoji
+/// is either drawn completely or not at all — never sliced down its middle.
+/// Returns `(bitmap, croppedText)`.
+///
+/// Python slices by CODE POINT; the walk below therefore steps over whole
+/// UTF-16 characters (surrogate pairs) too.
+(PixelText, String) fitText(String msg, int maxWidth) {
+  final PixelText bmp = renderPixelText(msg);
+  if (bmp.width <= maxWidth) {
+    return (bmp, msg);
+  }
+  // Code-point boundaries as UTF-16 indices: bounds[i] is the index after
+  // i code points, bounds[0] = 0.
+  final List<int> bounds = <int>[0];
+  int i = 0;
+  while (i < msg.length) {
+    final int unit = msg.codeUnitAt(i);
+    final bool highSurrogate = unit >= 0xD800 && unit <= 0xDBFF;
+    i += (highSurrogate && i + 1 < msg.length) ? 2 : 1;
+    bounds.add(i);
+  }
+  int cut = bounds.length - 1; // == Python's len(msg) in code points
+  while (cut > 0 &&
+      renderPixelText(msg.substring(0, bounds[cut])).width > maxWidth) {
+    cut -= 1;
+  }
+  final String cropped = msg.substring(0, bounds[cut]);
+  return (renderPixelText(cropped), cropped);
+}
+
+/// Shared scroll readability cap: one lap of <= 5 panels per loop
+/// (`5 * W_PHYS` pixels = 220px).
+// ignore: constant_identifier_names — verbatim mirror of led_badge.py's name.
+const int READABLE_PX = 5 * _wPhys;
+
+/// Per-effect `--text` budgets in RENDERED PIXELS (emoji-aware; characters
+/// would lie: a 7x7 emoji draws 8px wide, an ASCII glyph 6px).
+///
+/// Matches `led_badge.py::TEXT_PX_LIMITS`:
+///  * tickers (marquee/sinescroll) -> one lap per loop, >5 panels unreadable,
+///  * terminal line (typewriter) -> whole line readable in the hold,
+///  * centered boards (splitflap/glitch) -> STRICT screen-width caps,
+///  * bounce has no cap here (its own `fitText(msg, W_PHYS - 2)` caps it).
+// ignore: constant_identifier_names — verbatim mirror of led_badge.py's name.
+const Map<String, int> TEXT_PX_LIMITS = <String, int>{
+  'marquee': READABLE_PX, // scrolls; 5 panels/lap max
+  'sinescroll': READABLE_PX, // scrolls; 5 panels/lap max
+  'typewriter': 2 * (_wPhys - 6), // 76px = two terminal screens ~ 12 chars
+  'splitflap': _wPhys, // strictly screen width (44px), no ticker
+  'sparkle': READABLE_PX, // keeps its marquee, SAME readability cap
+  'glitch': _wPhys, // full-bleed reveal, never scrolls
+};
+
+/// Python `str.isspace()` — the exact set `str.strip()` removes.
+bool _pyIsSpace(int rune) {
+  if (rune < 0x80) {
+    if (rune >= 0x09 && rune <= 0x0D) return true; // \t \n \v \f \r
+    if (rune >= 0x1C && rune <= 0x1F) return true; // file/group/record/unit sep
+    if (rune == 0x20) return true; // space
+    return false;
+  }
+  if (rune == 0x85) return true; // NEL
+  if (rune == 0xA0) return true; // NBSP
+  if (rune == 0x1680) return true;
+  if (rune >= 0x2000 && rune <= 0x200A) return true;
+  if (rune == 0x2028 || rune == 0x2029) return true;
+  if (rune == 0x202F || rune == 0x205F || rune == 0x3000) return true;
+  return false;
+}
+
+/// Python `str.rstrip()` — strips whitespace off the tail.
+///
+/// The walk is code-unit based, which is safe because every code point in
+/// `_pyIsSpace`'s set is BMP (never the second unit of a surrogate pair).
+String rstripText(String s) {
+  int end = s.length;
+  while (end > 0 && _pyIsSpace(s.codeUnitAt(end - 1))) {
+    end -= 1;
+  }
+  return s.substring(0, end);
+}
+
+/// Python `str.strip()` — whitespace off both ends.
+String _pyStrip(String s) => rstripText(_pyStripLeft(s));
+
+String _pyStripLeft(String s) {
+  int start = 0;
+  while (start < s.length && _pyIsSpace(s.codeUnitAt(start))) {
+    start += 1;
+  }
+  return s.substring(start);
+}
+
+/// Python `repr()` quoting for notice strings: prefer single quotes unless
+/// the text itself contains one.
+String _pyRepr(String s) {
+  final bool hasSingle = s.contains("'");
+  final bool hasDouble = s.contains('"');
+  if (hasSingle && !hasDouble) return '"$s"';
+  return "'${s.replaceAll("'", "\\'")}'";
+}
+
+/// The stderr notice Python's `clamp_text_for_effect` would print for this
+/// call, or `null` when nothing was cropped (pure-Dart stand-in for
+/// `print(..., file=sys.stderr)`).
+String? textClampNotice(String? name, String? text) =>
+    _clampTextForEffect(name, text).$2;
+
+/// Port of `led_badge.py::clamp_text_for_effect` (returns only the cropped
+/// text; use [textClampNotice] for the stderr-headsup, if any).
+///
+/// Applies [name]'s per-effect scroll budget (`null` passes through). Only a
+/// hard tail-crop above the budget; anything at panel scale is left whole.
+/// Never rejects: when cropping happened, prefer cutting at a WORD boundary
+/// when most of the budget survives — `'fuer ein'` beats `'fuer ein e'`; a
+/// lone long word falls back to glyphs.
+String? clampTextForEffect(String? name, String? text) =>
+    _clampTextForEffect(name, text).$1;
+
+/// `(croppedText, notice)` core shared by [clampTextForEffect] and
+/// [textClampNotice].
+(String?, String?) _clampTextForEffect(String? name, String? text) {
+  final int? limit = name == null ? null : TEXT_PX_LIMITS[name];
+  if (text == null || text.isEmpty || limit == null) {
+    return (text, null);
+  }
+  String cropped = fitText(text, limit).$2;
+  if (cropped != text) {
+    // prefer cutting at a word boundary when most of the budget survives -
+    // 'fuer ein' beats 'fuer ein e'; a lone long word falls back to glyphs
+    final int sp = rstripText(cropped).lastIndexOf(' ');
+    if (sp > 0) {
+      final String words = _pyStrip(cropped.substring(0, sp));
+      if (renderPixelText(words).width >= limit ~/ 2) {
+        cropped = words;
+      }
+    }
+    final int fullW = renderPixelText(text).width;
+    // Mirror of led_badge.py's stderr print (Python has no trailing period).
+    final String notice =
+        '[!] --text renders ${fullW}px but $name shows at most '
+        '${limit}px on screen; showing ${_pyRepr(cropped)} there - '
+        'marquee/sinescroll take long banners.';
+    return (cropped, notice);
+  }
+  return (cropped, null);
+}

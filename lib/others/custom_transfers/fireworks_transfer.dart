@@ -22,6 +22,7 @@ Future<void> customTransferFireworksAnimation(
   await sendAnimationFrames(
     label: 'Fireworks',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );

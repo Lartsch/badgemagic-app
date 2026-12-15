@@ -7,6 +7,8 @@ import 'package:badgemagic/communication/ng_command_state.dart';
 import 'package:badgemagic/models/speed.dart';
 import 'package:badgemagic/storage/badge_loader_helper.dart';
 import 'package:badgemagic/others/converters.dart';
+import 'package:badgemagic/others/custom_fx.dart';
+import 'package:badgemagic/badge_animation/custom/custom_fx_catalog.dart';
 import 'package:badgemagic/others/globals.dart';
 import 'package:badgemagic/others/image_utils.dart';
 import 'package:badgemagic/others/toast_utils.dart';
@@ -83,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool isPrefixIconClicked = false;
   bool isDialInteracting = false;
   String? _selectedGifPath;
+  String? _selectedFxId;
   String previousText = '';
   String _cachedText = '';
   String errorVal = "";
@@ -93,9 +96,16 @@ class _HomeScreenState extends State<HomeScreen>
   static const _speedKey = 'badge_speed';
   static const _transitionKey = 'badge_transition';
   static const _effectsKey = 'badge_effects';
+  static const _customFxKey = 'badge_custom_fx';
+  static const _customFxRotateKey = 'badge_custom_fx_rotate180';
   bool _hasCheckedThisSession = false;
 
   Timer? _debounceTimer;
+
+  /// Debounces re-generating the active text-based custom effect while the
+  /// user types (each keystroke = a fresh 120-frame generation).
+  Timer? _textFxRefreshTimer;
+  int _textFxRefreshSeq = 0;
 
   static const _hardwareVariantKey = 'firmware_hardware_variant';
 
@@ -129,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen>
       animationProvider.addListener(_debouncedSavePreferences);
       speedDialProvider.addListener(_debouncedSavePreferences);
     });
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _initiateFirmwareCheck();
@@ -176,6 +186,8 @@ class _HomeScreenState extends State<HomeScreen>
     final speed = prefs.getInt(_speedKey);
     final transition = prefs.getInt(_transitionKey);
     final effects = prefs.getStringList(_effectsKey);
+    animationProvider
+        .setCustomFxRotate180(prefs.getBool(_customFxRotateKey) ?? false);
     if (text != null) {
       inlineImageController.text = text;
     }
@@ -184,6 +196,26 @@ class _HomeScreenState extends State<HomeScreen>
     }
     if (transition != null) {
       animationProvider.setAnimationMode(animationMap[transition]);
+    }
+    final storedCustomFxId = prefs.getString(_customFxKey);
+    final CustomFx? storedFx = storedCustomFxId == null
+        ? null
+        : customFxById(storedCustomFxId);
+    if (storedFx != null) {
+      try {
+        // Text-based effects must come back with the user's saved text,
+        // not their built-in default.
+        final GeneratedCustomFx generated =
+            await generateCustomFx(storedFx, text: text);
+        animationProvider.playCustomFx(
+          id: storedFx.id,
+          generated: generated,
+          previewIntervalMs: customFxPreviewIntervalMs(storedFx.defaultSpeed),
+        );
+        _selectedFxId = storedFx.id;
+      } catch (e) {
+        debugPrint('Failed to restore custom FX ${storedFx.id}: $e');
+      }
     }
     if (effects != null) {
       animationProvider.removeEffect(effectMap[0]);
@@ -232,6 +264,14 @@ class _HomeScreenState extends State<HomeScreen>
       effects.add('marquee');
     }
     await prefs.setStringList(_effectsKey, effects);
+    final String? activeCustomFxId = animationProvider.customFxId;
+    if (activeCustomFxId != null) {
+      await prefs.setString(_customFxKey, activeCustomFxId);
+    } else {
+      await prefs.remove(_customFxKey);
+    }
+    await prefs.setBool(
+        _customFxRotateKey, animationProvider.customFxRotate180);
   }
 
   Future<void> _loadBadgeDataFromDisk(String badgeFilename) async {
@@ -296,6 +336,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _textFxRefreshTimer?.cancel();
     _vectorScrollController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     inlineImageController.removeListener(handleTextChange);
@@ -314,11 +355,13 @@ class _HomeScreenState extends State<HomeScreen>
           _cachedText.trim().isNotEmpty) {
         inlineImageController.text = _cachedText;
       }
-      animationProvider.badgeAnimation(
-        inlineImageController.text,
-        _converters,
-        animationProvider.isEffectActive(InvertLEDEffect()),
-      );
+      if (!animationProvider.isCustomFxActive) {
+        animationProvider.badgeAnimation(
+          inlineImageController.text,
+          _converters,
+          animationProvider.isEffectActive(InvertLEDEffect()),
+        );
+      }
       if (mounted) setState(() {});
     } else if (state == AppLifecycleState.paused) {
       _cachedText = inlineImageController.text;
@@ -361,6 +404,75 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Future<void> _handleCustomFxSelected(CustomFx fx) async {
+    // Tap on the active tile: toggle it off.
+    if (_selectedFxId == fx.id && animationProvider.isCustomFxActive) {
+      animationProvider.stopAllAnimations();
+      animationProvider.badgeAnimation(
+        inlineImageController.text,
+        _converters,
+        animationProvider.isEffectActive(InvertLEDEffect()),
+      );
+      setState(() => _selectedFxId = null);
+      return;
+    }
+    final String typed = inlineImageController.text;
+    // Text-based effects CONSUME whatever text is typed (clamped to their
+    // pixel budget) - never ask to leave it behind and never clear it.
+    // All other effects replace the text behind explicit confirmation
+    // (same as GIFs / presets).
+    if (typed.trim().isNotEmpty && !fx.text) {
+      final shouldSwitch = await showSpecialAnimationDialog(
+        context,
+        typed.trim(),
+      );
+      if (shouldSwitch != true) return;
+      if (!mounted) return;
+      inlineImageController.clear();
+    }
+    try {
+      final GeneratedCustomFx generated =
+          await generateCustomFx(fx, text: fx.text ? typed : null);
+      if (!mounted) return;
+      animationProvider.playCustomFx(
+        id: fx.id,
+        generated: generated,
+        previewIntervalMs: customFxPreviewIntervalMs(fx.defaultSpeed),
+      );
+      setState(() => _selectedFxId = fx.id);
+    } catch (e) {
+      debugPrint('Failed to load custom FX: ${fx.id} -> $e');
+    }
+  }
+
+  /// Debounced: re-renders the active text-based effect with the freshly
+  /// typed text, keeping the selection (and the top preview) alive.
+  void _scheduleTextFxRefresh(String text) {
+    _textFxRefreshTimer?.cancel();
+    final int seq = ++_textFxRefreshSeq;
+    _textFxRefreshTimer = Timer(const Duration(milliseconds: 400), () async {
+      if (!mounted || seq != _textFxRefreshSeq) return;
+      final String? activeId = _selectedFxId;
+      final CustomFx? fx = activeId == null ? null : customFxById(activeId);
+      if (fx == null || !fx.text || !animationProvider.isCustomFxActive) {
+        return;
+      }
+      try {
+        final GeneratedCustomFx generated =
+            await generateCustomFx(fx, text: text);
+        if (!mounted || seq != _textFxRefreshSeq) return;
+        animationProvider.playCustomFx(
+          id: fx.id,
+          generated: generated,
+          previewIntervalMs: customFxPreviewIntervalMs(fx.defaultSpeed),
+        );
+        setState(() {});
+      } catch (e) {
+        debugPrint('Failed to refresh custom FX text: ${fx.id} -> $e');
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -371,7 +483,7 @@ class _HomeScreenState extends State<HomeScreen>
       valueListenable: appLocale,
       builder: (context, _, __) {
         return DefaultTabController(
-          length: 4,
+          length: 5,
           child: CommonScaffold(
             index: 0,
             title: l10n.appTitle,
@@ -399,6 +511,7 @@ class _HomeScreenState extends State<HomeScreen>
                       });
                     },
                     onFontChanged: () {
+                      if (animationProvider.isCustomFxActive) return;
                       animationProvider.badgeAnimation(
                         inlineImageController.text,
                         _converters,
@@ -446,6 +559,8 @@ class _HomeScreenState extends State<HomeScreen>
                     },
                     onGifSelected: _handleGifSelected,
                     selectedGifPath: _selectedGifPath,
+                    onFxSelected: _handleCustomFxSelected,
+                    selectedFxId: _selectedFxId,
                   );
                   Widget actionButton({
                     required String label,
@@ -933,7 +1048,9 @@ class _HomeScreenState extends State<HomeScreen>
     final int aniIndex = animationProvider.getAnimationIndex() ?? 0;
 
     List<int>? generatedData;
-    if (animationProvider.isGifActive || aniIndex >= 9) {
+    if (animationProvider.isGifActive ||
+        animationProvider.isCustomFxActive ||
+        aniIndex >= 9) {
       generatedData = await animationProvider.generateAnimationUsbPayload(
         badgeData,
         speedDialProvider.getOuterValue(),
@@ -1259,12 +1376,31 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void handleTextChange() {
+    // A selected text-based custom effect stays selected while its text
+    // changes - it *is* the consumer of the typed text. Crucially, NOTHING
+    // below may call `badgeAnimation(non-empty)` in that state: it would
+    // `clearCustomFx()` and kill the effect the refresh is about to
+    // regenerate.
+    final currentText = inlineImageController.text;
+    final String? activeId = _selectedFxId;
+    final CustomFx? activeFx =
+        activeId == null ? null : customFxById(activeId);
+    final bool keepTextFx = activeFx != null &&
+        activeFx.text &&
+        animationProvider.isCustomFxActive;
+
+    if (keepTextFx && currentText != previousText) {
+      _scheduleTextFxRefresh(currentText);
+    }
+
     if (animationProvider.isStreaming) {
-      animationProvider.badgeAnimation(
-        inlineImageController.text,
-        _converters,
-        animationProvider.isEffectActive(InvertLEDEffect()),
-      );
+      if (!keepTextFx) {
+        animationProvider.badgeAnimation(
+          inlineImageController.text,
+          _converters,
+          animationProvider.isEffectActive(InvertLEDEffect()),
+        );
+      }
       setState(() {});
       return;
     }
@@ -1283,17 +1419,18 @@ class _HomeScreenState extends State<HomeScreen>
       });
     }
 
-    final currentText = inlineImageController.text;
-
     if (currentText != previousText) {
       if (currentText.isNotEmpty && _selectedGifPath != null) {
         _selectedGifPath = null;
       }
+      if (currentText.isNotEmpty && _selectedFxId != null && !keepTextFx) {
+        _selectedFxId = null;
+      }
       if (animationProvider.isSpecialAnimationSelected() &&
-          currentText.isNotEmpty) {
+          currentText.isNotEmpty &&
+          !keepTextFx) {
         animationProvider.resetToTextAnimation();
       }
-
       final selection = inlineImageController.selection;
       if (previousText.length > currentText.length) {
         final deletionIndex = selection.baseOffset;
@@ -1318,11 +1455,13 @@ class _HomeScreenState extends State<HomeScreen>
         previousText = currentText;
       }
 
-      animationProvider.badgeAnimation(
-        inlineImageController.text,
-        _converters,
-        animationProvider.isEffectActive(InvertLEDEffect()),
-      );
+      if (!keepTextFx) {
+        animationProvider.badgeAnimation(
+          inlineImageController.text,
+          _converters,
+          animationProvider.isEffectActive(InvertLEDEffect()),
+        );
+      }
 
       setState(() {});
     }

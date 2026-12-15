@@ -13,3 +13,4 @@ export 'cupid_transfer.dart';
 export 'equalizer_transfer.dart';
 export 'cycle_transfer.dart';
 export 'gif_transfer.dart';
+export 'custom_fx_transfer.dart';

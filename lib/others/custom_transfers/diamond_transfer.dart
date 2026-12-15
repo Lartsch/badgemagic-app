@@ -32,6 +32,7 @@ Future<void> customTransferDiamondAnimation(
   await sendAnimationFrames(
     label: 'Diamond',
     frames: frames,
+    speed: speedFromLevel(speedLevel),
     transferData: transferData,
     skipAdapterCheck: skipAdapterCheck,
   );
