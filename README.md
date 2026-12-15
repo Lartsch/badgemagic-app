@@ -1,3 +1,5 @@
+> This fork adds a new "Custom" tab with programmatively generated animations as found in [Lartsch/badgemagic-animations](https://github.com/Lartsch/badgemagic-animations)
+
 <img height="200px" src="./docs/images/app_icon.png" align="right" />
 
 # Badge Magic
