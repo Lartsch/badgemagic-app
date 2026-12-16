@@ -70,3 +70,4 @@ custom-animations/
 # led-badge CLI tool artifacts
 /dist/
 /out_badge/
+out_review/
