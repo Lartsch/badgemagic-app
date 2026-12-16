@@ -133,6 +133,10 @@ Future<void> main(List<String> argv) async {
     ..addOption('speed', valueHelp: '1-8', help: 'Override badge playback speed (1-8)')
     ..addOption('python', valueHelp: 'PATH', help: 'Python for --flash-python (venv path), probed for pyusb')
     ..addOption('flasher', valueHelp: 'PATH', help: 'led-badge-11x44.py location for --flash-python')
+    ..addFlag('install-udev',
+        negatable: false,
+        help:
+            'Install udev rules granting user access to the badge (needs sudo), then reload udev')
     ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help');
 
   final ArgResults a = parser.parse(argv);
@@ -148,6 +152,10 @@ Future<void> main(List<String> argv) async {
   final int? speed = speedRaw == null ? null : int.tryParse(speedRaw);
   if (speedRaw != null && (speed == null || speed < 1 || speed > 8)) {
     fail('--speed must be 1-8');
+  }
+
+  if (a['install-udev'] as bool) {
+    exit(await installUdev());
   }
 
   if (a['help'] as bool) {
@@ -360,6 +368,80 @@ Future<void> flashNativeBadge(List<Uint8List> payloads, List<int> speeds,
     usb.close();
   }
   print('[+] Badge flashed successfully!');
+}
+
+// =============================================================================
+// --install-udev
+// =============================================================================
+
+/// Upstream rules file (led-name-badge-ls32/99-led-badge-44x11.rules),
+/// embedded so the command works even outside a source checkout.
+const String _kUdevRulesFallback = '''
+#
+# Debian/Ubuntu:
+# Drop this file into /lib/udev/rules.d and unplug and re-plug your device.
+# This should change the permissions so that sudo is no longer needed.
+#
+# MODE="0666" is not recommended for multi-user systems.
+
+SUBSYSTEM=="usb",  ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5020", MODE="0666"
+# FIXME: the following line is not sufficient for pyhidapi.
+KERNEL=="hidraw*", ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5020", ATTRS{busnum}=="1", MODE="0666"
+''';
+
+/// Writes /etc/udev/rules.d/99-led-badge-44x11.rules (via sudo, prompt
+/// passed straight to your terminal), reloads udev and triggers the USB
+/// subsystem so a re-plug is not strictly required.
+Future<int> installUdev() async {
+  const String dest = '/etc/udev/rules.d/99-led-badge-44x11.rules';
+  String rules = _kUdevRulesFallback;
+  String source = '<embedded fallback>';
+  for (final String candidate in const [
+    'led-name-badge-ls32/99-led-badge-44x11.rules',
+    'custom-animations/led-name-badge-ls32/99-led-badge-44x11.rules',
+  ]) {
+    final File f = File(candidate);
+    if (f.existsSync()) {
+      rules = f.readAsStringSync();
+      source = candidate;
+      break;
+    }
+  }
+  final File tmp =
+      File('${Directory.systemTemp.path}/led-badge-udev.rules');
+  tmp.writeAsStringSync(rules);
+  print('[*] udev rules from: $source');
+  print('[*] Installing $dest (sudo may prompt)...');
+
+  // One shell so a single sudo password covers tee + udevadm; stdio
+  // inherited so the prompt reaches your terminal.
+  final Process proc = await Process.start(
+    'sh',
+    <String>[
+      '-c',
+      'sudo tee "\$1" < "\$2" >/dev/null && '
+          'sudo udevadm control --reload-rules && '
+          'sudo udevadm trigger --subsystem-match=usb',
+      'sh',
+      dest,
+      tmp.path,
+    ],
+    mode: ProcessStartMode.inheritStdio,
+  );
+  final int rc = await proc.exitCode;
+  try {
+    tmp.deleteSync();
+  } catch (_) {}
+  if (rc != 0) {
+    stderr.writeln('[!] sudo/udevadm failed (exit $rc). Manual setup:');
+    stderr.writeln('    sudo tee $dest < ${tmp.path}  (rules shown above)');
+    stderr.writeln('    sudo udevadm control --reload-rules');
+    stderr.writeln('    sudo udevadm trigger --subsystem-match=usb');
+    return 1;
+  }
+  print('[+] udev rules installed and reloaded.');
+  print('[+] Re-plug the badge once; from now on --flash works without root.');
+  return 0;
 }
 
 // =============================================================================

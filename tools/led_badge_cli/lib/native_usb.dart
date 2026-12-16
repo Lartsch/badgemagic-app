@@ -44,6 +44,12 @@ typedef _XferNative = Int32 Function(Pointer<Void>, Uint8, Pointer<Uint8>,
     Int32, Pointer<Int32>, Uint32);
 typedef _XferDart = int Function(
     Pointer<Void>, int, Pointer<Uint8>, int, Pointer<Int32>, int);
+typedef _KernelActiveNative = Int32 Function(Pointer<Void>, Int32);
+typedef _KernelActiveDart = int Function(Pointer<Void>, int);
+typedef _DetachNative = Int32 Function(Pointer<Void>, Int32);
+typedef _DetachDart = int Function(Pointer<Void>, int);
+typedef _GetCfgValNative = Int32 Function(Pointer<Void>, Pointer<Int32>);
+typedef _GetCfgValDart = int Function(Pointer<Void>, Pointer<Int32>);
 typedef _CloseNative = Void Function(Pointer<Void>);
 typedef _CloseDart = void Function(Pointer<Void>);
 
@@ -166,7 +172,23 @@ class BadgeUsb {
       final _FreeCfgDart freeCfg = _usb
           .lookupFunction<_FreeCfgNative, _FreeCfgDart>('libusb_free_config_descriptor');
 
-      autoDetach(handle, 1); // like python's detach_kernel_driver(0)
+      autoDetach(handle, 1);
+      // Python's order (lednamebadge._get_available_devices): DETACH the
+      // kernel driver BEFORE set_configuration - the kernel refuses config
+      // changes with -EBUSY while an interface (hid-generic) is claimed.
+      final _KernelActiveDart kernelActive = _usb
+          .lookupFunction<_KernelActiveNative, _KernelActiveDart>(
+              'libusb_kernel_driver_active');
+      final _DetachDart detach = _usb
+          .lookupFunction<_DetachNative, _DetachDart>(
+              'libusb_detach_kernel_driver');
+      try {
+        if (kernelActive(handle, iface) == 1) {
+          detach(handle, iface); // ignore -9 NOT_SUPPORTED
+        }
+      } catch (_) {
+        // platform without driver switch (harmless)
+      }
 
       // Read the config descriptor: it is a STRUCT with pointer members
       // (not a flat TLV stream - verified against the real device):
@@ -206,16 +228,44 @@ class BadgeUsb {
         throw BadgeUsbException('No OUT endpoint found on the badge.');
       }
 
-      final int setRc = setCfg(handle, configValue == 0 ? 1 : configValue);
+      final int targetCfg = configValue == 0 ? 1 : configValue;
+      int setRc = setCfg(handle, targetCfg);
+      if (setRc == -6 /* BUSY */) {
+        // Another party holds an interface, or the kernel re-claimed while
+        // we detached. If the configuration is already what we want, keep
+        // going - claim_interface below is the real exclusivity gate.
+        final Pointer<Int32> current = malloc<Int32>(1);
+        current.value = 0;
+        final _GetCfgValDart getConfig = _usb.lookupFunction<
+            _GetCfgValNative, _GetCfgValDart>('libusb_get_configuration');
+        getConfig(handle, current);
+        final int cur = current.value;
+        freePtr(current);
+        if (cur == targetCfg) {
+          setRc = 0; // already configured - proceed to claim
+        } else {
+          throw BadgeUsbException(
+              'Device busy (${libUsbError(setRc)}) while switching to '
+              'configuration $targetCfg (current $cur). Close other '
+              'programs using the badge and re-plug it.');
+        }
+      }
       if (setRc != 0) {
         throw BadgeUsbException(
             'No write access to device (${libUsbError(setRc)}). '
-            'Check udev rules or run once with elevated privileges.');
+            'Run "led-badge --install-udev" to grant user access, '
+            'or re-plug the badge.');
       }
       final int claimRc = claim(handle, iface);
-      if (claimRc != 0 && claimRc != -6 /* BUSY tolerated: some kernels */) {
+      if (claimRc == -6) {
         throw BadgeUsbException(
-            'Cannot claim interface 0: ${libUsbError(claimRc)}.');
+            'The badge interface is busy - another program is using it '
+            '(close other flash tools or re-plug the badge).');
+      }
+      if (claimRc != 0) {
+        throw BadgeUsbException(
+            'Cannot claim interface 0: ${libUsbError(claimRc)}. '
+            'Try "led-badge --install-udev" then re-plug.');
       }
 
       return BadgeUsb._(context, handle, endpoint, (attrs & 0x03) == 0x02);

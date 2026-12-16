@@ -42,7 +42,19 @@ same bytes `lednamebadge.py` produces - pinned by byte-parity tests in
 `test/native_flash_test.dart`) is pushed over **libusb-1.0** in 64-byte
 chunks, 100 ms apart - the exact cadence of the upstream flasher.
 Linux needs `libusb-1.0.so.0` (`libusb-1.0-0`) plus USB permissions
-for your user (udev/`plugdev`, or root).
+for your user. One-time setup:
+
+```sh
+led-badge --install-udev    # sudo tee's the upstream rules file into
+                             # /etc/udev/rules.d, reloads + triggers udev
+```
+
+(Uses the flasher repo's `99-led-badge-44x11.rules` when present, an
+embedded copy otherwise; the sudo prompt appears right in your terminal.)
+The native open sequence mirrors python's - kernel driver detached
+*before* `set_configuration` (that ordering is what otherwise yields
+`LIBUSB_ERROR_BUSY`), with an already-configured fallback and clear
+`[!]` messages for busy/access errors.
 
 `--flash-python` keeps the upstream flasher as an *option*: it looks for
 `led-name-badge-ls32/led-badge-11x44.py` next to the repo (or
