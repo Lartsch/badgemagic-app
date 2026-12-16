@@ -127,8 +127,11 @@ class BadgeBle {
     final Map<String, int> firstRssi = <String, int>{};
     bool liveAdvertisement(BlueZDevice d) {
       final int r = d.rssi;
-      if (r == 0) return false;
+      // Record 0 as the "unmeasured" baseline: the 0 -> value transition IS
+      // the movement, and forgetting the 0 anchored the baseline to the
+      // first live reading itself (self-comparison, match never fired).
       final int baseline = firstRssi.putIfAbsent(d.address, () => r);
+      if (r == 0) return false; // never measured: cache-only, not live
       return r != baseline;
     }
 
