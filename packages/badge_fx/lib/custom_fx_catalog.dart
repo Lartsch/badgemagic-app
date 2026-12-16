@@ -87,7 +87,7 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'satellite', name: 'Satellite', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a satellite glides down the sky past a swirl of shooting stars'),
   CustomFx(id: 'beam', name: 'Beam', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a hovering saucer beams up a stick figure and pockets it'),
   CustomFx(id: 'diver', name: 'Diver', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a diver holds depth; bubbles race to the surface'),
-  CustomFx(id: 'lavalamp', name: 'Lava Lamp', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: classic lava lamp — two wave-surfaced wax pools with three staggered blobs rising, swaying and merging'),
+  CustomFx(id: 'lavalamp', name: 'Lava Lamp', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: display IS the lamp — breathing wax pools flush to both ends, four multi-speed blobs that sway, squash into the ceiling, fuse or bounce back midway'),
   CustomFx(id: 'periscope', name: 'Periscope', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a submarine scope rises, scans and retracts'),
   CustomFx(id: 'fishing', name: 'Fishing', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: the line drops, a fish nibbles exactly once, then leaves'),
   CustomFx(id: 'sinescroll', name: 'Sinescroll', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'Amiga sine-wave scrolling text + emoji banner'),
