@@ -95,6 +95,14 @@ connection — close it if transfers flake out. If service discovery
 stalls repeatedly on your adapter, USB `--flash` remains the reliable
 path.
 
+**No root is needed for BLE** — everything goes through BlueZ over D-Bus
+as your normal user. One optional exception: after connecting the tool
+tries `hcitool lecup` to request a tighter connection interval (speed);
+this needs raw-HCI privilege *and* a controller willing to accept user
+edits — modern kernels refuse it (`Input/output error`) even from root,
+so a `hcitool: … Operation not permitted` message can simply be ignored:
+the transfer runs at whatever interval the session negotiated anyway.
+
 ### Quick symptom guide
 
 | You see… | It means… | Fix |
@@ -106,7 +114,9 @@ path.
 | `No python with the flash dependency (pyusb)` | only `--flash-python` needs this | `pip install pyusb` or use plain `--flash` |
 | `Cannot reach the Bluetooth daemon` | `bluetooth.service` not running | `sudo systemctl enable --now bluetooth` |
 | `No Bluetooth adapter` / `powered off` | no controller visible | attach one (VM: Removable Devices), `bluetoothctl power on`, check `rfkill` |
-| `No badge found in 25s` (BLE) | badge not advertising | press the badge's discover button while scanning |
+| `No badge found in 25s` (BLE) | badge not advertising (matching needs fresh radio evidence, never cache) | press the badge's discover button **during** the window — advertising is bursty (3.7–15.5 s gaps) |
+| `connect attempt N did not land` (BLE) | you're between advertising bursts | keep the button pressed; it auto-retries across ~38 s |
+| `Could not change connection params … error(5)` | kernel rejects the optional interval tune (speed) | ignore — transfer proceeds normally; only the interval roulette affects speed |
 | `le-connection-abort-by-local` (BLE) | instant re-connect rejected | wait a few seconds, re-run; close Blueman-like applets |
 
 ---

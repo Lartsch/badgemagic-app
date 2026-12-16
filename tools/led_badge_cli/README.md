@@ -79,8 +79,29 @@ led-badge twister -t 'hi' --ble --ble-address 5C:53:10:B7:AD:41
 Put the badge into discover mode when prompted (button on the back). Needs
 `bluez` + a running `bluetooth.service` - see
 [DEPENDENCIES.md](DEPENDENCIES.md#5-bluetooth---scan----ble). The write
-timing mirrors the app's transfer exactly: write-with-response, 3 retries
-per 16-byte chunk, 120 ms between chunks.
+timing mirrors the app's transfer exactly: write-with-response (each
+16-byte chunk is acknowledged by the badge), 3 retries per chunk, no
+inter-chunk pacing — the acknowledgements pace themselves.
+
+#### Speed
+
+Measured on the LSLED badge: **500 chunks ≈ 30–33 s** (~60 ms per chunk).
+Per-chunk time is dominated by the LE *connection interval* the badge
+grants per session (it advertises 25–125 ms): good rolls run ~60 ms per
+chunk, unlucky ones ~250 ms (≈ 2 min total). The tool makes a best-effort
+`hcitool lecup` request for a tighter interval after connecting — modern
+kernels often refuse `lecup` even as root (`Input/output error`), and the
+transfer is completely unaffected either way.
+
+`--ble-fast` additionally requests Write-Without-Response (an
+unacknowledged stream) *when the characteristic advertises it* — current
+badges don't, so it falls back to the acknowledged mode.
+
+Scanning matches only on **fresh radio evidence** (a moving RSSI), never
+on BlueZ's cached record of a previously-seen badge — a silent badge can
+therefore never be "found". Badge advertising runs in bursts (measured
+3.7–15.5 s gaps), so press discover while the window is open and keep it
+pressed until connected; connect retries span several burst windows.
 
 ## Verification
 

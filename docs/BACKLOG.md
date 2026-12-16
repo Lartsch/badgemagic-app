@@ -46,7 +46,7 @@ Last updated: 2026-12-16
 | C1 | Release logging actually works (was 100 % silent) | app | ✅ | see P2 — root cause found, fixed |
 | C2 | Exception detail preserved (`startScan` failures logged pre-throw) | app | ✅ | generic dialog copy stays i18n; specifics land in `badgemagic.log` |
 | C3 | Measure-and-document, no unverified behavior claims | both | ⬜ | e.g. P1 comment corrected after experiment |
-| C4 | Docs: README/DEPENDENCIES speed numbers, root strategy, interval tuning | both | ⬜ | |
+| C4 | Docs: README/DEPENDENCIES speed numbers, root strategy, interval tuning | both | ✅ | measured numbers, no-root BLE story, burst symptoms, stale pacing claim removed |
 
 ## Ship
 
