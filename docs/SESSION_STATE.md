@@ -50,6 +50,12 @@ single column → six-column block).
 Final speeds: fire 4 · heartbeat 2.5 · equalizer 4 · raindrops 2 ·
 fireworks 3 · wavecurl 2 · rocket 3 · fishing 2.
 
+## Post-phase-1 (16 Dec): snake rework (user request)
+
+| effect | change | blessed | device | approved |
+|---|---|---|---|---|
+| snake | 2 cells/frame + growth +3/pellet; seam redesigned as cause-and-effect story (sprint to edge -> 10f explosion on impact -> food-only -> spawn hold = frame-0 state, verified 1px seam); pathing: turn bias + squeeze penalty (anti double-line/blob), length cap stays 22; NO randomness — fixed seed is intentional for golden tests (user confirmed OK) | ✅ 5b37b5d6 | ✅ shown | ⬜ **awaiting verdict** |
+
 ## Test/analyzer status: ALL GREEN ✅
 - `flutter test` = **201/201** (every golden blessed at its approved speed).
 - `flutter analyze` = 21 baseline · `dart analyze tools/led_badge_cli` clean.
