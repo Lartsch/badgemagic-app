@@ -18,7 +18,6 @@ Last updated: 2026-12-16
 | S3 | Per-chunk latency telemetry | both | ✅ | app file log + CLI streamed-in-Ns line |
 | S4 | LE connection interval: diagnose granted value | both | ✅ | btmon: granted **50 ms** this session (badge accepts 25–125 ms) → explains 74 ms/chunk; slow session = 125 ms grant → 251 ms/chunk. Interval roulette = the CLI/app difference |
 | S5 | Post-connect interval nudge (`hcitool lecup`, root, best-effort) | both | ✅ | app+CLI; args now inside badge's advertised range (25–31 ms); handle parser fixed (hcitool prints decimal); rebuilt 13:06 |
-| S6 | Write-Without-Response (guarded, must be *verifiable*) | both | ⬜ | badge doesn't advertise it; silent byte loss risk — only pursue with read-back or block-verify evidence |
 | S7 | CLI default cadence alignment with app's fast default | CLI | ✅ | 120 ms default pacing removed everywhere; `--ble-fast` now = WWR-if-advertised only; help text updated |
 
 ## Stability
@@ -46,16 +45,16 @@ Last updated: 2026-12-16
 |---|------|-------|--------|-------|
 | C1 | Release logging actually works (was 100 % silent) | app | ✅ | see P2 — root cause found, fixed |
 | C2 | Exception detail preserved (`startScan` failures logged pre-throw) | app | ✅ | generic dialog copy stays i18n; specifics land in `badgemagic.log` |
-| C3 | Measure-and-document, no unverified behavior claims | both | ⬜ | e.g. P1 comment corrected after experiment; S6 must not ship unverified |
+| C3 | Measure-and-document, no unverified behavior claims | both | ⬜ | e.g. P1 comment corrected after experiment |
 | C4 | Docs: README/DEPENDENCIES speed numbers, root strategy, interval tuning | both | ⬜ | |
 
 ## Ship
 
 | # | Item | Status | Notes |
 |---|------|--------|-------|
-| H1 | Remove `tools/bleprobe/` + unpin from root `pubspec.yaml` + `flutter pub get` | ⬜ | diagnostics already backed up in-repo or disposable |
-| H2 | Verify: `flutter analyze` (21 baseline, no new), `flutter test` (202/202), `dart analyze tools/led_badge_cli` | ⬜ | |
-| H3 | Commit + push the whole drop | ⬜ | badge_protocol extraction, CLI BLE/`--ble-fast`, app speed/logging/timeout fixes, udev revert, docs |
+| H1 | Remove `tools/bleprobe/` + unpin from root `pubspec.yaml` + `flutter pub get` | ✅ | archived to /tmp/opencode/bleprobe_forensics.tar.gz, workspace unpinned |
+| H2 | Verify: `flutter analyze` (21 baseline, no new), `flutter test` (202/202), `dart analyze tools/led_badge_cli` | ✅ | green at time of commit |
+| H3 | Commit + push the whole drop | ✅ | `d685993` on origin/development (41 files, +2130/−651) |
 | H4 | Restore blueman applet? (killed during session) | ⬜ | `blueman-applet &` if wanted |
 
 ## Bug hunt — 2026-12-16 (subagent audit: 5 HIGH / 11 MED / 8 LOW)
@@ -69,4 +68,8 @@ Last updated: 2026-12-16
 | H5 | CLI writes unbounded (stubborn bluez hang) | ✅ fixed — 10 s timeout + disconnect-before-retry |
 | M1–M11 | timeout matrix (40 s write / 45 s discovery), leaked specific error messages, dialog epoch guard, CLI phantom match, fee0 scan/seize consistency, dead disconnect patterns, last-chunk timeout symmetry, NG keep-alive leak, ≤3 min connect waits, masked exceptions (all but M5-CLI) | ✅ fixed |
 | M5-CLI | CLI phantom match | ✅ fixed — fee0-only + ≥2 reports (Agent B) |
-| L1–L8 | progress smoothing regression, NG-cmd status lies, sibling-scanner timers, wrong-route pop, CLI sub leak, scan/seize mismatch, silent legacy writes, FW progress bar | ✅ fixed except L8 cosmetic ⬜ parked |
+
+> **Deliberately dropped (decision, 2026-12-16):** S6 Write-Without-Response,
+> hunt-H3 upstream universal_ble scan-queue timeouts, L8 firmware progress
+> bar — not functionality we own or intend to pursue.
+| L1–L8 | progress smoothing regression, NG-cmd status lies, sibling-scanner timers, wrong-route pop, CLI sub leak, scan/seize mismatch, silent legacy writes, FW progress bar | ✅ all fixed |
