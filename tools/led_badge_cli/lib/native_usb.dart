@@ -52,6 +52,8 @@ typedef _GetCfgValNative = Int32 Function(Pointer<Void>, Pointer<Int32>);
 typedef _GetCfgValDart = int Function(Pointer<Void>, Pointer<Int32>);
 typedef _CloseNative = Void Function(Pointer<Void>);
 typedef _CloseDart = void Function(Pointer<Void>);
+typedef _ResetNative = Int32 Function(Pointer<Void>);
+typedef _ResetDart = int Function(Pointer<Void>);
 
 late final DynamicLibrary _usb;
 bool _libUsbLoaded = false;
@@ -127,6 +129,11 @@ class BadgeUsb {
       _usb.lookupFunction<_XferNative, _XferDart>('libusb_interrupt_transfer');
   late final _XferDart _bulk =
       _usb.lookupFunction<_XferNative, _XferDart>('libusb_bulk_transfer');
+
+  /// Same op upstream's python does in WriteLibUsb.close():
+  /// `self.dev.reset()` staged data into the device before disposal.
+  late final _ResetDart _reset =
+      _usb.lookupFunction<_ResetNative, _ResetDart>('libusb_reset_device');
 
   /// Opens the badge and prepares it for writing.  Throws [BadgeUsbException]
   /// with a user-actionable message on any failure (mirrors the python
@@ -313,6 +320,20 @@ class BadgeUsb {
   }
 
   void close() {
+    // H-A (docs/BACKLOG.md): upstream python does dev.reset() here before
+    // dispose - the badge only seems to latch the staged payload on that
+    // reset. Without it every chunk is ACKed but nothing reaches the flash.
+    // Best-effort: a reset can legitimately fail (NO_DEVICE) right after the
+    // write, so never let it block the cleanup below.
+    try {
+      final int rc = _reset(_handle);
+      if (rc != 0) {
+        stderr.writeln('[!] usb device reset failed before close: '
+            '${libUsbError(rc)} (payload may not have been committed)');
+      }
+    } catch (e) {
+      stderr.writeln('[!] usb device reset failed before close: $e');
+    }
     try {
       _release(_handle, iface);
     } catch (_) {}

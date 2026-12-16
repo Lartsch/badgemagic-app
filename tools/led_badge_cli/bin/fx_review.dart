@@ -133,7 +133,26 @@ double _fpsOf(String id) {
 
 class M {
   double lit = 0, motion = 0, jerk = 0, seam = 0;
-  int dupes = 0, frames = 0;
+  int dupes = 0, frames = 0, cells = 0, maxStep = 0;
+}
+
+/// Dimensionless quality report. `seam`/`jerk` in raw pixels inflate
+/// trivially when an effect is sped up (a bigger per-frame move steps on
+/// more pixels) - so they lie about quality. These normalize them:
+///   wrap - last->first jump / typical jump; ~1 = seamless loop, >>1 = snap
+///   cv   - variation of step sizes; low = even/flowing, high = stutter
+///   peak - worst step / mean step; high = strobe (temporal aliasing)
+String quality(M m) {
+  final double mean = m.motion;
+  if (mean <= 0) return 'step=0 (static)';
+  final double wrap = m.seam * m.cells / mean;
+  final double cv = math.sqrt(m.jerk) / mean;
+  final double peak = m.maxStep / mean;
+  return 'step=${(mean / m.cells).toStringAsFixed(4)} '
+      'wrap=${wrap.toStringAsFixed(2)} '
+      'cv=${cv.toStringAsFixed(3)} '
+      'peak=${peak.toStringAsFixed(2)} '
+      'dupes=${m.dupes}';
 }
 
 int _countDiff(List<List<bool>> a, List<List<bool>> b) {
@@ -163,9 +182,11 @@ M _metrics(List<List<List<bool>>> fr) {
     if (i > 0) diffs.add(_countDiff(fr[i - 1], fr[i]));
   }
   m.lit = total / fr.length / cells;
+  m.cells = cells;
   if (diffs.isNotEmpty) {
     final double mean = diffs.reduce((a, b) => a + b) / diffs.length;
     m.motion = mean;
+    m.maxStep = diffs.reduce((a, b) => a > b ? a : b);
     m.jerk =
         diffs.map((d) => (d - mean) * (d - mean)).reduce((a, b) => a + b) /
             diffs.length;
@@ -178,7 +199,8 @@ M _metrics(List<List<List<bool>>> fr) {
 String _row(String label, M m) => '  ${label.padRight(6)} '
     'frames=${m.frames} lit=${m.lit.toStringAsFixed(3)} '
     'motion=${m.motion.toStringAsFixed(1)} jerk=${m.jerk.toStringAsFixed(1)} '
-    'dupes=${m.dupes} seam=${m.seam.toStringAsFixed(3)}';
+    'dupes=${m.dupes} seam=${m.seam.toStringAsFixed(3)}\n'
+    '           ${quality(m)}';
 
 // --------------------------------------------------------------------------
 // spritesheet snapshot (lossless, byte-diffable — an exact frame record)

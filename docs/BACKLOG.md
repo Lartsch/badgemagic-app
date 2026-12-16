@@ -30,7 +30,7 @@ Last updated: 2026-12-16
 | T4 | Always-clean disconnect on failure paths | app | ✅ | verified: `finally` disconnects legacy devices on success *and* failure (T3 forces it when queue is wedged) |
 | T5 | Full root-cause of the 12:45 badge-went-silent hang | both | ⬜ | mitigated by T3; RCA needs the full event log of a reproduction (badge firmware/MTU/conn event) |
 | T6 | Scan window timeout widened 15→25 s | app | ✅ | upstream's 15 s slot caused real false-negative timeouts; btmon showed badge advertising **bursty with 3.7–15.5 s inter-burst gaps** (dense ~60–150 ms inside bursts) — a 15 s window could straddle a gap and see nothing |
-| T7 | **USB `--flash` reports 125/125 + "successfully" but badge shows nothing** | CLI | ⬜ | see below — suspect missing device reset / HID report-ID byte |
+| T7 | **USB `--flash` reports 125/125 + "successfully" but badge shows nothing** | CLI | ✅ | **fixed** — H-A (`libusb_reset_device()` in `close()`, upstream calls `dev.reset()`). Reword of cause: a badge power-cycle landed *between* the failing runs and the first success, so sole-cause is unconfirmed — shipped anyway (cheap, upstream parity, rc=0 every run). H-D disproved (payload was same size/proven); H-B (HID report-ID) never needed. Three hardware successes since: plasma, fire k=8, fire k=4 |
 
 ## Performance
 

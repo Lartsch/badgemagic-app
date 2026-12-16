@@ -49,7 +49,7 @@ List<List<List<bool>>> fxFire({required int nFrames, String? text}) {
   // Playback speedup: every time term in this effect is periodic in t (2*pi)
   // or u (wraps), so scaling both by an INTEGER keeps the loop's seam intact
   // while the flame bed, tongue sway and rising sparks all advance faster.
-  const int speedMult = 2;
+  const int speedMult = 4;
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
