@@ -1,7 +1,8 @@
 # Session state — animation speed work (durable, survives compaction)
 
-> Last updated: 2026-12-16, mid-animation review. **Update this file whenever
-> a status changes.** Deeper history: `docs/BACKLOG.md` (T5/T7/C3 etc).
+> Last updated: 2026-12-16 — **PHASE 1 COMPLETE (all 8 individually
+> approved). Phase 2 full replay is NEXT.** Update this file whenever a
+> status changes. Deeper history: `docs/BACKLOG.md` (T5/T7/C3 etc).
 
 ## MOVED: Python is gone
 `custom-animations/` + `scripts/gen_custom_fx.py` deleted (`89e3711`).
@@ -9,90 +10,75 @@
 `dart run tools/led_badge_cli/bin/fx_review.dart bless <id>`.
 Pre-delete backup: `/tmp/opencode/anim_backup_20261216/` (+ SHA256 files,
 flasher copy, original per-effect sources in `targets/`).
-Pristine 1x baselines still available: `git show HEAD:packages/badge_fx/lib/fx_X.dart`
-for everything NOT yet blessed.
+Pristine 1x baselines: `git show HEAD:test/fixtures/sprites/<id>.png` or
+`git show HEAD:packages/badge_fx/lib/fx_<id>.dart`.
 
 ## User rules (binding)
 - **Human = reviewer.** Show GIFs (`out_review/<id>.ab.gif`, top=before,
   bottom=now) at review-worthy milestones only, not per edit. Metrics alone
   never prove quality — cv/peak **improve mechanically** under decimation.
-- **Backup is NEVER deleted until user approves the changed animations.**
+- **Backup is NEVER deleted until user approves the changed animations**
+  (Phase 2 sign-off still outstanding ⇒ backup stays).
 - **Do not touch `lib/` (app)** — CLI-only changes unless explicitly asked.
 - Speed tuner = `speedMult` **inside the generator** (content timing), NOT
   `defaultSpeed` (device dial, mostly 8=max; matrix bumped 7→8).
-- Multipliers must be **INTEGER** (non-integer k breaks loop seam — u must
-  land on lap 1.0 at f=nFrames). heartbeat=2.5 is the known exception;
-  it stays seamless because 88·k/44 closure holds for k multiple of 0.5.
+- Multipliers must be **INTEGER** (non-integer k breaks the loop seam — u
+  must land on lap 1.0 at f=nFrames). heartbeat=2.5 is the known exception
+  (88·k/44 closure holds for k multiple of 0.5).
 - Detail rule: every causal stage keeps a **>=5 real frame floor at its
   speed**, stolen from idle time. Decimation = d/k frames at k×.
+- Review ordering (see below) — audit-driven fixes RESET a result to
+  unchecked until re-shown.
 
-## FAULT FOUND (user diagnosed): staging detail collapse
-Original raindrops had ripples with NO in-flight drop on 45/120 frames, and
-all 5 ripple onsets were born the frame after their crown vanished. Fixed via
-frame floors + duty cycle > phase spacing.
+## Progress table — FINAL after Phase 1 (16 Dec 2026)
 
-## Progress table — 7 sped-up effects + approved fire
+| effect | speedMult | detail fix(es) | blessed | device | approved |
+|---|---|---|---|---|---|
+| matrix | dial 7→8 only | n/a | n/a | ✅ | ✅ |
+| fire | 4 | none needed | ✅ d8c0… | ✅ | ✅ "4 is good!" |
+| raindrops | 2 | causal duty + floors 0.145/0.125 | ✅ 1b1452… | ✅ | ✅ "looks good now" |
+| fireworks | 3 | `_activeSpan .72` `_ascentEnd .28` `_flashEnd .512` @4x, re-verified @3x | ✅ dce46d26 | ✅ 3× | ✅ "looks good. next" |
+| heartbeat | 2.5 | audit: sprite window 5..9→**3..11** (dwell 3f→5f) | ✅ ff41c9a4 | ✅ re-show | ✅ "looks good" (Phase-1 final item) |
+| wavecurl | **2** (was 4) | audit: `fxRound(curl)` lip (6f→12f), both twinkle gates reverted to absolute `f` | ✅ 7c8ce2be | ✅ 2× | ✅ "its fine" |
+| rocket | **3** (was 4) | P1/P2 timeline retune (`_ignite .17`→ then 0.125, windows ≥5f), **+8f (0.53s) post-launch break** | ✅ (phase-1 final) | ✅ 3×+break | ✅ "looks good" |
+| fishing | **2** (was 4) | P3 integer-lap bite (3f×4, float-edge bug), P4 swim-in 5f, P5 lap-local wiggle `lapLen~/2` | ✅ a6902c2a | ✅ 2× | ✅ "perfect" |
+| equalizer | 4 | right block (b16..21) kick = decay-compensated so net = b0's 2.2625/beat — six columns rise together, zero delta on b0..15 | ✅ e2251689 | ✅ (final) | ✅ "good!" |
 
-| effect | speedMult | fille code | detail-fix | golden blessed | device verified | approved |
-|---|---|---|---|---|---|---|
-| matrix | dial 7→8 only | n/a | n/a | n/a (regen) | — | — |
-| fire | 4 | fx_fire.dart | none needed | ✅ (hash d8c0...) | ✅ | ✅ "4 is good!" |
-| heartbeat | 2.5 | fx_heartbeat.dart |? AUDIT RUNNING | ⬜ | ✅ shows | 👍 speed only |
-| equalizer | 4 | fx_equalizer.dart |? AUDIT RUNNING | ⬜ | ✅ shows | 👍 speed only |
-| raindrops | 2 | fx_raindrops.dart |✅ causal + floors 0.145/0.125 | ✅ (1b1452...) | ✅ | ✅ "looks good now" |
-| fireworks | 3 | fx_fireworks.dart |✅ _activeSpan .72, _ascentEnd .28, _flashEnd .512 (floors sized at 4x, re-measured at 3x: ascent 8-9f, flash 5-7f) | ✅ (dce46d26) | ⬜ re-flash at 3x pending | "slow to about 3/4" = applied 3x, unverified |
-| wavecurl | 4 | fx_wavecurl.dart |? AUDIT RUNNING | ⬜ | ⬜ not yet in queue | ⬜ |
-| rocket | 4 | fx_rocket.dart |❌ KNOWN: ignite only 3.0f @4x (12.0@1x) | ⬜ | ⬜ | ⬜ |
-| fishing | _fshSpeedMult=4 | fx_fishing.dart |✅ bite floored to 2f (u-space) — needs VERIFY | ⬜ | ⬜ | ⬜ |
+Equalizer's final blessing is the one recorded above (third round:
+single column → six-column block).
 
-fullscreen golden/tests status: `dart analyze tools/led_badge_cli` clean,
-`flutter analyze` = 21 baseline. Full `flutter test` = **195/201** — the 6
-failures are exactly the un-blessed effects (equalizer, fireworks*, fishing,
-heartbeat, rocket, wavecurl). *fireworks+raindrops now blessed → re-run test
-MAY already show 197/197... verify. Bless remaining only after user approval.
+Final speeds: fire 4 · heartbeat 2.5 · equalizer 4 · raindrops 2 ·
+fireworks 3 · wavecurl 2 · rocket 3 · fishing 2.
 
-## In-flight right now (2 background subagents, READ-ONLY audits)
-- `ses_d7f382ea0ffefLaMdSwcbxWS62` — audit rocket + fishing, verify
-  raindrops/fireworks floors
-- `ses_d7f382e9effeXMIKL6todjC6Xg` — audit heartbeat/equalizer/wavecurl/fire
-Both: no edits, no bless, no flash, no commit. Reports = frame-budget tables
-+ SAFE-AS-IS vs NEED-FIXED. Apply fixes myself after they return.
+## Test/analyzer status: ALL GREEN ✅
+- `flutter test` = **201/201** (every golden blessed at its approved speed).
+- `flutter analyze` = 21 baseline · `dart analyze tools/led_badge_cli` clean.
 
-## Review ordering (user's explicit rule — do NOT reorder or interleave)
-**Phase 1 — EVERY animation gets its OWN individual hardware check first.**
-Flash one at a time; user says "next". An animation counts checked only when
-user gives an explicit verdict on THAT animation. Audit-driven fixes RESET an
-animation to unchecked (must re-show it).
+## Phase status
+**Phase 1 — ✅ COMPLETE.** All 8 individually approved on hardware
+(fire ✅ · raindrops ✅ · equalizer ✅ · heartbeat ✅ · fireworks ✅ ·
+wavecurl ✅ · rocket ✅ · fishing ✅), each after its own final fix round.
+Multi-round detours recorded above (wavecurl 4→2, rocket 4→3+break,
+fishing 4→2).
 
-Phase 1 status — individually checked ✅ / in queue ⬜ / (audit-affected ⇒
-re-check after fix):
-- ✅ fire (4×) — approved "4 is good!"
-- ✅ raindrops (2× + causal fix) — approved "looks good now"
-- ✅ heartbeat (2.5×) — speed approved; DETAIL still pending audit result
-- ✅ equalizer (4×) — speed approved; DETAIL still pending audit result
-- ⬜ fireworks (3×) — slowed per user, flashed, awaiting verdict
-- ⬜ wavecurl (4×)
-- ⬜ rocket (4×) — must be FIXED first (ignite only 3.0f@4x), then shown
-- ⬜ fishing (_fshSpeedMult=4)
-- matrix = dial only (7→8), no generator change — still get a look if user wants
+**Phase 2 — ⬜ NEXT (user's explicit rule):** full re-flash of ALL
+animations, one after another, final live pass. Only AFTER Phase 2
+approval → delete `/tmp/opencode/anim_backup_20261216/`.
 
-**Phase 2 — ONLY AFTER all of Phase 1 are approved** (user's explicit rule):
-full re-flash of ALL animations, one after another, final live pass.
-Re-blessing + full green test suite happens at Phase 1 completion,
-NOT before.
+Flashing/boot-check pattern for replay:
+`dart compile exe tools/led_badge_cli/bin/led_badge.dart -o dist/led-badge`
+then `./dist/led-badge <effect> --flash` (rebuild already current).
 
-## Unpushed (6 commits, origin/development)
-`7a3ab79` fx_review tool · `18d3236` flythrough→flythrough2 promotion ·
-`89e3711` Python retired · `4a03f9b` T7 docs · `4061354` typo ·
-`46e47ae` USB reset fix + fire 4x
-Uncommitted (8 files): fx_{equalizer,fireworks,fishing,heartbeat,raindrops,
-rocket,wavecurl}.dart + 2 blessed goldens (raindrops, fireworks).
+## Background audit subagents (finished — reports applied)
+- `ses_d7f382ea0ffefLaMdSwcbxWS62` — rocket+fishing audit (P1..P5 applied)
+- `ses_d7f382e9effeXMIKL6todjC6Xg` — heartbeat/equalizer/wavecurl/fire audit
 
 ## Resolved infrastructure notes
 - **USB flash WORKS**: `libusb_reset_device()` in `BadgeUsb.close()`
   (upstream parity). Sole-cause UNCONFIRMED (a power-cycle preceded first
-  success) — kept honest in BACKLOG T7. 3+ successes since.
+  success) — kept honest in BACKLOG T7. 5+ successes since.
 - fx_review metrics: `wrap<1.0` = seamless loop; `cv`/`peak` unreliable as
-  quality proof (see rules above).
+  quality proof (see rules above). rocket wrap >1.0 is INHERENT (sky→pad
+  restart; 1× baseline 1.49) — never a hard requirement for rocket.
 - Portrait effects transpose on emit → frames always 11×44, goldens same shape.
-- Backup deleted ONLY after approval of ALL animations (see rules).
+- Backup deleted ONLY after Phase 2 approval (see rules).
