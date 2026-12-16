@@ -400,34 +400,92 @@ const String _showCursor = '\x1b[?25h';
 class _Keys {
   final Queue<int> _q = Queue<int>();
   StreamSubscription<List<int>>? _sub;
+  Completer<bool>? _signal;
+  bool _savedModes = false;
+  bool _prevLine = true;
+  bool _prevEcho = true;
 
+  /// Opens the keyboard in cbreak mode (mirrors what python's terminal_preview
+  /// does with termios: clear ICANON so single keys arrive without Enter,
+  /// clear ECHO so presses don't pollute the drawing; ISIG stays on so
+  /// Ctrl+C still raises SIGINT).  Returns null when stdin is not a tty.
   static _Keys? open() {
     if (!stdin.hasTerminal) return null;
     final _Keys k = _Keys();
     try {
-      k._sub = stdin.listen(k._q.addAll);
+      k._prevLine = stdin.lineMode;
+      k._prevEcho = stdin.echoMode;
+      k._savedModes = true;
+      stdin.lineMode = false;
+      stdin.echoMode = false;
+      k._sub = stdin.listen((bytes) {
+        k._q.addAll(bytes);
+        k._notify();
+      });
     } catch (_) {
+      k.restore();
       return null;
     }
     return k;
   }
 
-  int? poll() => _q.isEmpty ? null : _q.removeFirst();
+  void _notify() {
+    final Completer<bool>? c = _signal;
+    if (c != null && !c.isCompleted) c.complete(true);
+  }
 
-  Future<int> wait() async {
-    while (true) {
-      final int? k = poll();
-      if (k != null) return k;
-      await Future<void>.delayed(const Duration(milliseconds: 15));
+  /// Puts the terminal back exactly as it was found.
+  void restore() {
+    if (!_savedModes) return;
+    _savedModes = false;
+    try {
+      stdin.lineMode = _prevLine;
+    } catch (_) {}
+    try {
+      stdin.echoMode = _prevEcho;
+    } catch (_) {}
+  }
+
+  /// Event-driven single-key wait.  Every wait MUST yield to the event loop
+  /// (a synchronous sleep() would starve it and the stdin stream events could
+  /// never be delivered - that is exactly why the first control-key attempt
+  /// "did nothing").
+  Future<int?> next({Duration? timeout}) async {
+    if (_q.isNotEmpty) return _q.removeFirst();
+    final Completer<bool> c = Completer<bool>();
+    _signal = c;
+    Timer? t;
+    if (timeout != null) {
+      t = Timer(timeout, () {
+        if (!c.isCompleted) c.complete(true);
+      });
     }
+    await c.future;
+    t?.cancel();
+    if (_signal == c) _signal = null;
+    return _q.isEmpty ? null : _q.removeFirst();
   }
 
   Future<void> close() async => _sub?.cancel();
 }
 
+/// True when stdout is (or behaves like) an interactive terminal.
+/// Dart's [Stdout.hasTerminal] reports false under some pty harnesses
+/// (verified against `pty.fork()`), so fall back to /proc on Linux.
+bool _stdoutIsTty() {
+  if (stdout.hasTerminal) return true;
+  try {
+    final String link =
+        File('/proc/self/fd/1').resolveSymbolicLinksSync();
+    return link.startsWith('/dev/pts') || link == '/dev/tty';
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<void> preview(String name, List<List<List<bool>>> frames,
     {required int fps, int loops = 2, required bool portrait}) async {
-  if (!stdout.hasTerminal) {
+  if (!_stdoutIsTty()) {
     stderr.writeln('[!] --preview needs an interactive terminal; skipping '
         '[$name] (stdout is redirected). Use --gif for a viewable preview.');
     return;
@@ -442,9 +500,15 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
   final int boxHeight = termRows + 2;
   final String border = '+${'-' * gw}+';
 
-  if (boxHeight + 2 > stdout.terminalLines) {
+  int termLines = 0;
+  try {
+    termLines = stdout.terminalLines;
+  } catch (_) {
+    termLines = 0; // unknown - skip the scroll hint
+  }
+  if (termLines > 0 && boxHeight + 2 > termLines) {
     stderr.writeln('[!] Preview needs ${boxHeight + 2} terminal lines, this '
-        'one has ${stdout.terminalLines} - [$name] will scroll. Enlarge the '
+        'one has $termLines - [$name] will scroll. Enlarge the '
         'terminal or use --gif for a rotatable preview.');
   }
 
@@ -452,9 +516,13 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
   // Ctrl+C cancels the whole preview run: restore the terminal first.
   final StreamSubscription<ProcessSignal> sigint =
       ProcessSignal.sigint.watch().listen((_) {
-    keys?.poll();
+    keys?.restore();
     stdout.write('$_reset$_showCursor\n[!] Preview cancelled.');
-    stdout.flush();
+    try {
+      stdout.flush();
+    } on StateError {
+      // sink already bound/closed - bytes still forwarded
+    }
     exit(130);
   });
 
@@ -512,21 +580,17 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
       while (idx < frames.length) {
         draw(idx);
         if (keys == null) {
-          sleep(Duration(milliseconds: frameMs));
+          // Async delay (never sleep(): it would block the event loop and
+          // prevent even SIGINT/stdin delivery between frames).
+          await Future<void>.delayed(Duration(milliseconds: frameMs));
           idx++;
           continue;
         }
         if (!paused) {
-          // Wait out the frame period, waking early on a key press.
-          final int stop =
-              DateTime.now().millisecondsSinceEpoch + frameMs;
-          int? key;
-          while (key == null && DateTime.now().millisecondsSinceEpoch < stop) {
-            key = keys.poll();
-            if (key == null) {
-              sleep(const Duration(milliseconds: 5));
-            }
-          }
+          // Frame period, waking early on a key press - event-driven so the
+          // stdin stream actually gets pumped while waiting.
+          final int? key = await keys.next(
+              timeout: Duration(milliseconds: frameMs));
           if (key == 32 /* space */) {
             paused = true;
             continue; // freeze: same frame stays on screen
@@ -536,7 +600,7 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
           }
           idx++;
         } else {
-          final int key = await keys.wait();
+          final int key = await keys.next() ?? 0;
           if (key == 32) {
             paused = false;
           } else if (key == 110 || key == 46 || key == 13) {
@@ -553,6 +617,7 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
     }
   } finally {
     await sigint.cancel();
+    keys?.restore();
     await keys?.close();
     stdout.write('$_reset$_showCursor');
     try {
