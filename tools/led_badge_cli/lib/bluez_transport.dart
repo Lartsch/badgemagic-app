@@ -174,10 +174,19 @@ class BadgeBle {
         }
       }
       final DateTime deadline = DateTime.now().add(window);
+      final Map<String, int> lastSeenRssi = <String, int>{};
       while (!completer.isCompleted &&
           DateTime.now().isBefore(deadline)) {
         for (final d in client.devices) {
           report(d);
+          // Diagnostic trace: does BlueZ actually move the RSSI property
+          // for the fee0 candidate while it advertises? Prints only when
+          // the value changes (or first sighting).
+          if (matches(d) && lastSeenRssi[d.address] != d.rssi) {
+            lastSeenRssi[d.address] = d.rssi;
+            stdout.writeln('[scan] ${d.address} rssi=${d.rssi} '
+                '(base=${firstRssi[d.address] ?? "<unset>"})');
+          }
         }
         tryComplete();
         if (completer.isCompleted) break;
@@ -224,7 +233,6 @@ class BadgeBle {
 
     // The badge can reject an immediate re-connect after a previous
     // disconnect window (le-connection-abort-by-local) - back off and
-    // retry like the app's RetryBleState.
     int connectAttempt = 0;
     while (true) {
       connectAttempt++;
@@ -232,15 +240,27 @@ class BadgeBle {
         await device.connect().timeout(connectTimeout);
         break;
       } catch (e) {
+        // BlueZ keeps retrying behind our timeout (observed: our 8s wrapper
+        // threw while the link appeared seconds later), and the badge
+        // advertises in bursts with 3.7-15.5s gaps — so treat timeouts as
+        // transient and cover several burst windows. If the deferred
+        // connection lands between attempts, accept it.
+        if (device.connected) break;
         final String err = e.toString();
-        if (err.contains('le-connection-abort-by-local') && connectAttempt < 3) {
-          await Future.delayed(const Duration(seconds: 3));
+        final bool transient = err.contains('le-connection-abort-by-local') ||
+            err.toLowerCase().contains('timeout');
+        if (transient && connectAttempt < 4) {
+          stdout.writeln('[*] connect attempt $connectAttempt did not land — '
+              'advertising comes in bursts; retrying in 2s '
+              '(keep the discover button pressed)');
+          await Future.delayed(const Duration(seconds: 2));
+          if (device.connected) break;
           continue;
         }
         throw BleTransportException(
             '${describeBluezError(e, "Connecting to ${badge.name} (${badge.address})")}'
-            '\n    The badge may have left discover mode - press its '
-            'discover button again and re-run.');
+            '\n    The badge advertises in bursts — press its discover button '
+            'again (keep it pressed) and re-run.');
       }
     }
 
