@@ -61,9 +61,12 @@ wavecurl ✅ · rocket ✅ · fishing ✅), each after its own final fix round.
 Multi-round detours recorded above (wavecurl 4→2, rocket 4→3+break,
 fishing 4→2).
 
-**Phase 2 — ⬜ NEXT (user's explicit rule):** full re-flash of ALL
-animations, one after another, final live pass. Only AFTER Phase 2
-approval → delete `/tmp/opencode/anim_backup_20261216/`.
+**Phase 2 — 🛑 CLOSED (user's call, 16 Dec):** replay started and
+stopped early — fire ✅, raindrops ✅ flashed OK, user said
+"stop phase 2. its fine." All eight were already approved
+individually in Phase 1; nothing remained to validate. Backup
+`/tmp/opencode/anim_backup_20261216/` retained pending EXPLICIT
+user approval to delete (standing rule: never delete on assumption).
 
 Flashing/boot-check pattern for replay:
 `dart compile exe tools/led_badge_cli/bin/led_badge.dart -o dist/led-badge`
