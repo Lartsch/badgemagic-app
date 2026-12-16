@@ -42,8 +42,8 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 
 void main() {
   // Batch 2 of the text effects, pinned with their Python DEFAULT text
-  // (led_badge.py's `text if text else "..."` branch), 120 frames.
-  test('fx_splitflap matches Python golden (120 frames, default text)', () {
+  // (the `text if text else "..."` fallthrough), 120 frames.
+  test('fx_splitflap matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'splitflap',
       fxSplitflap(nFrames: 120, text: null),
@@ -51,7 +51,7 @@ void main() {
     );
   });
 
-  test('fx_sparkle matches Python golden (120 frames, default text)', () {
+  test('fx_sparkle matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'sparkle',
       fxSparkle(nFrames: 120, text: null),
@@ -59,7 +59,7 @@ void main() {
     );
   });
 
-  test('fx_glitch matches Python golden (120 frames, default text)', () {
+  test('fx_glitch matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'glitch',
       fxGlitch(nFrames: 120, text: null),

@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_bounce` — bouncing logo/emoji with corner flash.
+/// Effect helper `fx_bounce` — bouncing logo/emoji with corner flash.
 ///
 /// Two travel modes, chosen by how wide the logo is: a compact logo bounces
 /// off the panel walls (classic DVD behaviour), while a logo that covers more

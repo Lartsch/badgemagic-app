@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -12,10 +12,9 @@ const int _h = 11;
 /// is wrapped into `[0, mod)` like CPython's float `%`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_raypulse` — eight warp rays firing dashes outward
+/// Effect helper `fx_raypulse` — eight warp rays firing dashes outward
 /// from a dark vanishing point.
 ///
-/// Reference: the full `fx_raypulse` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxRaypulse({required int nFrames, String? text}) {
   const int rays = 8;
   const double period = 12.0, advanceStep = 132.0, head = 6.0;

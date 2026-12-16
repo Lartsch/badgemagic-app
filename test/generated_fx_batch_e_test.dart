@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 
 /// Batch E: radar, rain, rasterbars, raypulse, satellite, signal, splat,
-/// starfield — every frame of the 120-frame Python golden spritesheet,
+/// starfield — every frame of the 120-frame golden spritesheet,
 /// pixel for pixel.
 
 /// Local compare helper: reports effect id, frame, row and col of the first
@@ -54,7 +54,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 const int _nFrames = 120;
 
 void main() {
-  test('fx_radar matches Python golden (120 frames)', () {
+  test('fx_radar matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'radar',
       fxRadar(nFrames: _nFrames),
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('fx_rain matches Python golden (120 frames)', () {
+  test('fx_rain matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'rain',
       fxRain(nFrames: _nFrames),
@@ -70,7 +70,7 @@ void main() {
     );
   });
 
-  test('fx_rasterbars matches Python golden (120 frames)', () {
+  test('fx_rasterbars matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'rasterbars',
       fxRasterbars(nFrames: _nFrames),
@@ -78,7 +78,7 @@ void main() {
     );
   });
 
-  test('fx_raypulse matches Python golden (120 frames)', () {
+  test('fx_raypulse matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'raypulse',
       fxRaypulse(nFrames: _nFrames),
@@ -86,7 +86,7 @@ void main() {
     );
   });
 
-  test('fx_satellite matches Python golden (120 frames)', () {
+  test('fx_satellite matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'satellite',
       fxSatellite(nFrames: _nFrames),
@@ -94,7 +94,7 @@ void main() {
     );
   });
 
-  test('fx_signal matches Python golden (120 frames)', () {
+  test('fx_signal matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'signal',
       fxSignal(nFrames: _nFrames),
@@ -102,7 +102,7 @@ void main() {
     );
   });
 
-  test('fx_splat matches Python golden (120 frames)', () {
+  test('fx_splat matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'splat',
       fxSplat(nFrames: _nFrames),
@@ -110,7 +110,7 @@ void main() {
     );
   });
 
-  test('fx_starfield matches Python golden (120 frames)', () {
+  test('fx_starfield matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'starfield',
       fxStarfield(nFrames: _nFrames),

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's module constants
+// Portrait canvas, module constants defined here
 // (_FSH_ROWS = 44, _FSH_COLS = 11); the physical frame is its transpose.
 const int _fshRows = 44;
 const int _fshCols = 11;
@@ -185,11 +185,10 @@ void _fshDrawFish(
   }
 }
 
-/// Port of `led_badge.py::fx_fishing` — "[PORTRAIT] 'Hooked': four beats
+/// Effect helper `fx_fishing` — "[PORTRAIT] 'Hooked': four beats
 /// inside one loop (quiet -> bite -> HOOKED & reeled up -> let down empty).
 /// Pure math, no RNG.
 ///
-/// Reference: the `fx_fishing` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxFishing({required int nFrames, String? text}) {
   final int n = _fshMax1(nFrames);
   final List<List<List<bool>>> frames = <List<List<bool>>>[];

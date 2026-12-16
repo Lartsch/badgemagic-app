@@ -1,7 +1,7 @@
 import 'fx_support.dart';
 
 // Portrait canvas of fx_satellite: rows = y down, cols = x
-// (mirrors led_badge.py's `_PT_ROWS, _PT_COLS = 44, 11`).
+// (`_PT_ROWS, _PT_COLS = 44, 11`).
 const int _ptRows = 44;
 const int _ptCols = 11;
 
@@ -51,14 +51,13 @@ const List<(double, double, int, int, int, int)> _satStreaks =
 /// for the star twinkle phases.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_satellite` — [PORTRAIT] a satellite glides down
+/// Effect helper `fx_satellite` — [PORTRAIT] a satellite glides down
 /// the sky past a swirl of comets.
 ///
 /// The Python canvas is 44 rows x 11 cols and every frame is returned
 /// transposed (`frames.append(grid.T)`), so the port builds the portrait grid
 /// and transposes it the same way.
 ///
-/// Reference: the full `fx_satellite` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxSatellite({required int nFrames, String? text}) {
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {

@@ -21,30 +21,28 @@
 > the new standalone CLI `tools/led_badge_cli` both consume it directly -
 > edit animations there, both benefit, nothing is copied.
 
-- You keep developing the Python generator
-  (`custom-animations/led_badge.py`, gitignored, has its own venv) and we
-  need a smooth, repeatable way to fold changes into the app fork.
-- Existing pieces to build on:
-  - `custom-animations/venv/bin/python scripts/gen_custom_fx.py`
-    → regenerates `lib/badge_animation/custom/custom_fx_catalog.dart` and
-    golden spritesheets in `test/fixtures/sprites/` from `EFFECTS`.
-  - `test/fixtures/py_random_vectors.txt` + `test/fixtures/numpy_rng_vectors.txt`
-    → RNG reference dumps from the real interpreters.
-  - `test/generated_fx_batch_*_test.dart` → 120-frame pixel-exact golden
-    comparisons per effect (68/68 currently green).
-- Needed: a checklist/script "generator changed → regen goldens → run
-  batches → patch affected Dart ports" (and how to handle NEW effects,
-  renamed ids, changed defaults/speeds/categories).
+- **RESOLVED (2026-12-16): Python is gone.** The whole `custom-animations/`
+  tree and its codegen scripts were deleted - THE APP IS THE SOURCE OF TRUTH.
+  Goldens in `test/fixtures/sprites/` are now pinned **from Dart**:
+
+      dart run tools/led_badge_cli/bin/fx_review.dart bless <effect-id>
+
+  which rewrites that fixture from current app output. Only bless after
+  eyeballing the diff GIF (`fx_review diff <id>`), and keep the backup until
+  the change is approved.
+- RNG reference dumps (`test/fixtures/py_random_vectors.txt`,
+  `test/fixtures/numpy_rng_vectors.txt`) stay - they pin the algorithms.
+- `test/generated_fx_batch_*_test.dart` -> 120-frame pixel-exact golden
+  comparisons per effect (68/68 currently green).
 
 ## 3. Work on some animations
 
-> **MOVED:** the standalone CLI (`tools/led_badge_cli`, `--list`,
-> `--preview`, PNG/GIF export, `--flash` delegating to the upstream
-> lednamebadge flasher) replaces custom-animations/led_badge.py.
-> A native (libusb) flash port stays optional/future - we deliberately
-> keep the upstream Python flasher as source of truth for transport.
+> The standalone CLI (`tools/led_badge_cli`, `--list`, `--preview`,
+> PNG/GIF export, `--flash` native, `--ble` over BlueZ) is fully Dart.
+> `--flash-python` is a legacy option only (its upstream flasher script is
+> external); `--flash`/`--ble` are the shipped paths.
 
-- All 68 effects are currently 1:1 ports of the Python goldens.
-- Next: design/tune animations (or extend existing ones), decide whether
-  they are developed in Python first and ported (golden flow supports this),
-  or added directly in Dart with Dart-generated goldens.
+- All 68 effects are produced by the Dart generators; goldens are pinned
+  from that output via `fx_review bless`.
+- Next: design/tune animations directly in Dart, eyeball the diff GIF,
+  then bless.

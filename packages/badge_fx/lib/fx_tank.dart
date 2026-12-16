@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Canvas, mirroring led_badge.py's module constants (_TAN_ROWS = 11,
+// Canvas, module constants defined here (_TAN_ROWS = 11,
 // _TAN_COLS = 44).
 const int _tanRows = 11;
 const int _tanCols = 44;
@@ -134,11 +134,9 @@ int _tanTankX(int i, int n) =>
     _tanX0 +
     fxRound(_tanTankA * 0.5 * (1.0 - math.cos(2.0 * math.pi * i / n)));
 
-/// Port of `led_badge.py::fx_tank` — tank versus man on a strictly one-row
+/// Effect helper `fx_tank` — tank versus man on a strictly one-row
 /// floor: hunt, duck, hit, rise. Pure math (deterministic), no RNG.
 ///
-/// Reference: `fx_tank` and the `_TAN_*` / `_TANK_*` helpers in
-/// `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxTank({required int nFrames, String? text}) {
   final int n = nFrames.toInt();
 

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -11,10 +11,9 @@ const int _h = 11;
 /// Python `%` on a double with a positive divisor: result always in `[0, mod)`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_fire` — licking S-curved flame tongues with a
+/// Effect helper `fx_fire` — licking S-curved flame tongues with a
 /// glowing ember bed and rising sparks.
 ///
-/// Reference: the full `fx_fire` body in `custom-animations/led_badge.py`.
 /// All randomness goes through a single `random.Random(3838)` consumed in
 /// Python call order (tongues first, then sparks).
 List<List<List<bool>>> fxFire({required int nFrames, String? text}) {
@@ -47,10 +46,15 @@ List<List<List<bool>>> fxFire({required int nFrames, String? text}) {
     ),
   );
 
+  // Playback speedup: every time term in this effect is periodic in t (2*pi)
+  // or u (wraps), so scaling both by an INTEGER keeps the loop's seam intact
+  // while the flame bed, tongue sway and rising sparks all advance faster.
+  const int speedMult = 2;
+
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
-    final double t = 2 * math.pi * f / nFrames;
-    final double u = f / nFrames;
+    final double t = 2 * math.pi * f / nFrames * speedMult;
+    final double u = f / nFrames * speedMult;
     final List<List<bool>> grid =
         List.generate(_h, (_) => List<bool>.filled(_wPhys, false));
 

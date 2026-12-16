@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Canvas, mirroring led_badge.py's module constants (_ROWS = 11,
+// Canvas, module constants defined here (_ROWS = 11,
 // _COLS = 44).
 const int _rows = 11;
 const int _cols = 44;
 
-// Road geometry constants (see the fx_drive block in led_badge.py).
+// Road geometry constants (see the fx_drive block in the original design).
 const int _roadVp = 22; // vanishing point column
 const int _roadTip = 3; // half-width AT row 0
 const double _roadSlope = 1.0; // angle, re-cut from 1.3
@@ -37,11 +37,10 @@ const List<double> _sceneryOff =
 
 final List<List<int>> _roadSpriteCells = _roadSprite(_roadTree);
 
-/// Port of `led_badge.py::fx_drive` — first person night drive: the whole
+/// Effect helper `fx_drive` — first person night drive: the whole
 /// panel IS the road (fan of edge lines, one continuous centre stripe and
 /// six roadside trees sliding down both shoulders). Pure math, no RNG.
 ///
-/// Reference: the full `fx_drive` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxDrive({required int nFrames, String? text}) {
   int n = nFrames.toInt();
   if (n < 1) {
@@ -111,11 +110,11 @@ List<List<List<bool>>> fxDrive({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Port of `led_badge.py::_road_hw` — road half-width at depth d.
+/// Effect helper `_road_hw` — road half-width at depth d.
 int _roadHw(int d) =>
     _roadTip + (_roadSlope * d + 0.5).floor(); // int(math.floor(...))
 
-/// Port of `led_badge.py::_road_sprite` — (lit cells, height, width) for a
+/// Effect helper `_road_sprite` — (lit cells, height, width) for a
 /// sprite authored as '#'/'.' text.
 List<List<int>> _roadSprite(List<String> art) {
   final List<List<int>> cells = <List<int>>[];

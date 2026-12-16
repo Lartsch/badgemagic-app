@@ -58,6 +58,8 @@ void main(List<String> argv) {
       return _render(_id(rest), fps: _intFlag(rest, '--fps'));
     case 'sweep':
       return _sweep();
+    case 'bless':
+      return _bless(_id(rest));
     default:
       stderr.writeln('unknown command: $cmd');
       _usage();
@@ -73,6 +75,8 @@ fx_review — animation review (GIF first, numbers second)
   diff  <effect> [--against PNG]  side-by-side before/after GIF + deltas
   render <effect> [--fps N]       single effect GIF at its effective speed
   sweep                           GIFs for all review-target effects
+  bless <effect>                  pin test/fixtures/sprites/<id>.png from
+                                  CURRENT app code (golden = our own output)
 
 Outputs land in $outDir/.''');
 }
@@ -311,6 +315,52 @@ String? _defaultBaseline(String id) {
   final String golden = 'test/fixtures/sprites/$id.png';
   if (File(golden).existsSync()) return golden;
   return null;
+}
+
+/// Pin the golden fixture from CURRENT app code. The app is the source of
+/// truth now, so a golden is just "the frames we shipped at the moment this
+/// was blessed" — call it only AFTER you've eyeballed the diff GIF and the
+/// change is approved.
+void _bless(String id) {
+  final String path = 'test/fixtures/sprites/$id.png';
+  final List<List<List<bool>>> fr = _gen(id);
+  final img.Image im =
+      img.Image(width: fr.length * _stride, height: fr[0].length);
+  for (int f = 0; f < fr.length; f++) {
+    for (int y = 0; y < fr[0].length; y++) {
+      for (int x = 0; x < 44; x++) {
+        final int v = fr[f][y][x] ? 255 : 0;
+        im.setPixelRgb(f * _stride + x, y, v, v, v);
+      }
+    }
+  }
+  final String? prev = File(path).existsSync() ? path : null;
+  final String oldHash = prev != null ? _sha256(prev) : '<none>';
+  File(path).writeAsBytesSync(img.encodePng(im));
+  final String newHash = _sha256(path);
+  final bool unchanged = oldHash == newHash;
+  stdout.writeln('${unchanged ? "=" : "*"} blessed $path');
+  stdout.writeln('    $oldHash');
+  stdout.writeln('    $newHash');
+  if (unchanged) {
+    stdout.writeln('    (identical — fixture already matches app output)');
+  }
+}
+
+/// Hex digest of a file, computed in-process (no subprocess for `sha256sum`).
+String _sha256(String path) {
+  final List<int> bytes = File(path).readAsBytesSync();
+  // Local reimplementation is overkill; use the CLI helper only when present.
+  try {
+    final ProcessResult r = Process.runSync(
+        'sha256sum', [path], stdoutEncoding: SystemEncoding(),
+        stderrEncoding: SystemEncoding());
+    final String out = r.stdout.toString().trim();
+    return out.isEmpty ? '' : out.split(RegExp(r'\s+')).first;
+  } catch (_) {
+    // Fall back to a length/prefix digest if sha256sum is unavailable.
+    return 'len=${bytes.length} crc=${bytes.fold<int>(0, (a, b) => (a * 31 + b) & 0xffffffff)}';
+  }
 }
 
 void _sweep() {

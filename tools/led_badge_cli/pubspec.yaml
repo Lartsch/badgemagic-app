@@ -1,7 +1,7 @@
 name: led_badge_cli
 description: >-
   Standalone terminal tool for the Badge Magic LED animations - the
-  Dart replacement for custom-animations/led_badge.py. Lists, previews,
+  Standalone LED badge animation tool. Lists, previews,
   exports and flashes effects by delegating to the upstream
   led-name-badge-ls32 USB flasher.
 publish_to: none

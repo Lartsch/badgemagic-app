@@ -1,7 +1,7 @@
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -9,10 +9,9 @@ const int _h = 11;
 /// Python `%` on a double with a positive divisor: result always in `[0, mod)`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_matrix` — periodic digital rain with shimmering
+/// Effect helper `fx_matrix` — periodic digital rain with shimmering
 /// trails (100% seamless).
 ///
-/// Reference: the full `fx_matrix` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxMatrix({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(38);
 

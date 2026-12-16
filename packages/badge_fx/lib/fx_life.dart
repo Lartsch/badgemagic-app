@@ -1,7 +1,7 @@
 import 'fx_support.dart';
 import 'np_random.dart';
 
-// Canvas constants from led_badge.py: W_PHYS = 44, H = 11.
+// Canvas constants as originally specified: W_PHYS = 44, H = 11.
 const int _h = 11;
 const int _wPhys = 44;
 
@@ -12,7 +12,7 @@ const List<List<int>> _glider = <List<int>>[
   <int>[1, 1, 1],
 ];
 
-/// Port of `led_badge.py::fx_life` — Conway's Game of Life with period-2
+/// Effect helper `fx_life` — Conway's Game of Life with period-2
 /// oscillator detection & glider injection.
 ///
 /// One `np.random.default_rng(1337)` lives OUTSIDE the frame loop: it seeds

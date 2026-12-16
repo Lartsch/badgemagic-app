@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_pong` — autonomous retro Pong rally with
+/// Effect helper `fx_pong` — autonomous retro Pong rally with
 /// predictive AI paddles. Deterministic float state machine, no RNG.
 ///
-/// Reference: the full `fx_pong` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPong({required int nFrames, String? text}) {
   double bx = 22.0;
   double by = 5.0;

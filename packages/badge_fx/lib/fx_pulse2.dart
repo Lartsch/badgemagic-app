@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -22,7 +22,7 @@ const List<(double, String, int)> _hbStages = <(double, String, int)>[
   (1.0, 'TINY', 2),
 ];
 
-/// Port of `led_badge.py::_pulse_frames` with `fx_pulse2`'s arguments —
+/// Effect helper `_pulse_frames` with `fx_pulse2`'s arguments —
 /// the same ripple physics as fx_pulse, seeded from `IMPROVED_HEART` and
 /// running the 3-stage BIG/SMALL/TINY beat.
 List<List<List<bool>>> _pulseFrames(
@@ -123,10 +123,9 @@ List<List<List<bool>>> _pulseFrames(
   return frames;
 }
 
-/// Port of `led_badge.py::fx_pulse2` — pulse's ripple physics seeded from
+/// Effect helper `fx_pulse2` — pulse's ripple physics seeded from
 /// `IMPROVED_HEART` with the 3-stage BIG/SMALL/TINY beat. Pure math, no RNG.
 ///
-/// Reference: `fx_pulse2` / `_pulse_frames` in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPulse2({required int nFrames, String? text}) {
   return _pulseFrames(
     nFrames,

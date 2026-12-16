@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// Ports of the two NumPy RNGs `led_badge.py` uses, pinned by
+/// Implementation of the two NumPy RNGs the effects rely on, pinned by
 /// `test/fixtures/numpy_rng_vectors.txt` (dumped from numpy 2.5.5):
 ///
 ///  * [Pcg64] — core of `np.random.default_rng(...)` (PCG64 XSL-RR):
@@ -16,7 +16,7 @@ import 'dart:typed_data';
 ///
 /// Seeding note: `default_rng` derives state through numpy's internal
 /// SeedSequence mixing; rather than re-implementing it we snapshot the
-/// exact post-seed PCG64 (state, inc) for every seed `led_badge.py`
+/// exact post-seed PCG64 (state, inc) for every historical seed used
 /// consumes (1337 for fx_life; 4407+frame, frame 0..119, for fx_ufo).
 
 /// Seed -> ['state' decimal, 'inc' decimal] from
@@ -208,7 +208,7 @@ class Pcg64 {
   }
 
   /// numpy `Generator.integers(low, high)` (half-open, scalar):
-  /// multiply-high bounded fill with rejection. Suits led_badge.py's
+  /// multiply-high bounded fill with rejection.
   /// small ranges (8 and 41): `u * range` stays well within int64.
   int integers(int low, int high) {
     final int range = high - low;

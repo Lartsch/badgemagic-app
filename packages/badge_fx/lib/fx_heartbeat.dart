@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_heartbeat` — hospital ICU ECG cardiac monitor
+/// Effect helper `fx_heartbeat` — hospital ICU ECG cardiac monitor
 /// with a sweeping erase gap and a pulsing heart. Pure math (deterministic
 /// index arithmetic), no RNG.
 ///
-/// Reference: the full `fx_heartbeat` body in `custom-animations/led_badge.py`.
 const List<int> _ecgCycle = <int>[
   0, 0, -1, -1, 0, 1, -6, 4, -1, 0, 0, -1, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];

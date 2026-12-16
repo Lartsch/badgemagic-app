@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (_ROWS = 11, _COLS = 44 — the canvas fx_jelly draws on).
 const int _rows = 11;
 const int _cols = 44;
 
-// Module constants lifted verbatim from `led_badge.py` (fx_jelly section).
+// Module constants for this effect (defined once here).
 const int _kJellyFloor = 10; // solid sea floor (never blank, never flickers)
 const double _kJellyLag = 0.04; // tentacle phase lag behind the bell
 
@@ -92,7 +92,7 @@ void _jellyPaint(List<List<bool>> g, int cx, int cy, bool openBell,
   }
 }
 
-/// Port of `led_badge.py::fx_jelly` — jellyfish drift: two jellies pulsing
+/// Effect helper `fx_jelly` — jellyfish drift: two jellies pulsing
 /// while wrapping the edges over a solid sea floor with rising bubble
 /// ladders. Pure math (deterministic), no RNG.
 List<List<List<bool>>> fxJelly({required int nFrames, String? text}) {

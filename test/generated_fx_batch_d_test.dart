@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 
 /// Batch D: pacman, palm, peekaboo, periscope, pong, pulse, pulse2,
-/// pulse-portrait — every frame of the 120-frame Python golden spritesheet,
+/// pulse-portrait — every frame of the 120-frame golden spritesheet,
 /// pixel for pixel.
 
 /// Local compare helper: reports effect id, frame, row and col of the first
@@ -54,7 +54,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 const int _nFrames = 120;
 
 void main() {
-  test('fx_pacman matches Python golden (120 frames)', () {
+  test('fx_pacman matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'pacman',
       fxPacman(nFrames: _nFrames),
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('fx_palm matches Python golden (120 frames)', () {
+  test('fx_palm matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'palm',
       fxPalm(nFrames: _nFrames),
@@ -70,7 +70,7 @@ void main() {
     );
   });
 
-  test('fx_peekaboo matches Python golden (120 frames)', () {
+  test('fx_peekaboo matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'peekaboo',
       fxPeekaboo(nFrames: _nFrames),
@@ -78,7 +78,7 @@ void main() {
     );
   });
 
-  test('fx_periscope matches Python golden (120 frames)', () {
+  test('fx_periscope matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'periscope',
       fxPeriscope(nFrames: _nFrames),
@@ -86,7 +86,7 @@ void main() {
     );
   });
 
-  test('fx_pong matches Python golden (120 frames)', () {
+  test('fx_pong matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'pong',
       fxPong(nFrames: _nFrames),
@@ -94,7 +94,7 @@ void main() {
     );
   });
 
-  test('fx_pulse matches Python golden (120 frames)', () {
+  test('fx_pulse matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'pulse',
       fxPulse(nFrames: _nFrames),
@@ -102,7 +102,7 @@ void main() {
     );
   });
 
-  test('fx_pulse2 matches Python golden (120 frames)', () {
+  test('fx_pulse2 matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'pulse2',
       fxPulse2(nFrames: _nFrames),
@@ -110,7 +110,7 @@ void main() {
     );
   });
 
-  test('fx_pulse_portrait matches Python golden (120 frames)', () {
+  test('fx_pulse_portrait matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'pulse-portrait',
       fxPulsePortrait(nFrames: _nFrames),

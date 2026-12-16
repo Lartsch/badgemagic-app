@@ -1,4 +1,4 @@
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -16,10 +16,9 @@ const List<List<int>> _alienB = <List<int>>[
   <int>[1, 0, 0, 0, 1],
 ];
 
-/// Port of `led_badge.py::fx_invaders` — Space Invaders marching formation
+/// Effect helper `fx_invaders` — Space Invaders marching formation
 /// & bottom laser defense. Pure math (deterministic index arithmetic), no RNG.
 ///
-/// Reference: the `fx_invaders` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxInvaders({required int nFrames, String? text}) {
   final List<int> aliens = <int>[for (int i = 0; i < 5; i++) 7 * i];
   final List<bool> alive = List<bool>.filled(5, true);

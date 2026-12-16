@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -37,7 +37,7 @@ void _drawLine(List<List<bool>> grid, double x0, double y0, double x1,
   }
 }
 
-/// Port of `led_badge.py::fx_newton` — 5-ball Newton's cradle pendulum
+/// Effect helper `fx_newton` — 5-ball Newton's cradle pendulum
 /// simulation (integer swing count per loop, seamless). Pure math
 /// (deterministic), no RNG.
 List<List<List<bool>>> fxNewton({required int nFrames, String? text}) {

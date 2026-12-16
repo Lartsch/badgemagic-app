@@ -1,5 +1,4 @@
-/// Pixel text infrastructure — verbatim port of the text-rendering half of
-/// `custom-animations/led_badge.py` (module constants, font tables, shortcode
+/// Pixel text infrastructure (module constants, font tables, shortcode
 /// expansion, glyph rendering, fitting and per-effect budgets).
 ///
 /// Pure Dart (no Flutter imports): the `fx_*` text generators and their tests
@@ -18,7 +17,7 @@
 /// ```
 library;
 
-// Physical panel geometry, mirroring led_badge.py's module constants
+// Physical panel geometry, module constants defined here
 // (W_PHYS = 44). Text bitmaps themselves are always 7 rows tall
 // (H = 11 only matters for the per-effect grids, not the glyphs).
 const int _wPhys = 44;
@@ -167,7 +166,7 @@ const Map<String, String> shortcodes = <String, String>{
 
 const List<bool> _spacer = <bool>[false, false, false, false, false, false, false];
 
-/// Port of `led_badge.py::expand_shortcodes`: replace every `:code:` with
+/// Effect helper `expand_shortcodes`: replace every `:code:` with
 /// its emoji, then strip every U+FE0F variation selector.
 String expandShortcodes(String text) {
   String out = text;
@@ -177,7 +176,7 @@ String expandShortcodes(String text) {
   return out.replaceAll('\u{FE0F}', '');
 }
 
-/// Port of `led_badge.py::render_pixel_text`.
+/// Effect helper `render_pixel_text`.
 ///
 /// Renders 5x7 ASCII text mixed with 7x7 pixel emojis/shortcodes into a
 /// 7-row bool matrix:
@@ -238,7 +237,7 @@ PixelText renderPixelText(String text) {
 /// text budgets below.
 int textPx(String s) => renderPixelText(s).width;
 
-/// Port of `led_badge.py::fit_text` (also spelled `fit_text` in prose): the
+/// Effect helper `fit_text` (also spelled `fit_text` in prose): the
 /// longest prefix of [msg] whose bitmap fits [maxWidth] columns.
 ///
 /// Cropping happens on glyph boundaries only, so a 5x7 letter or a 7x7 emoji
@@ -273,18 +272,18 @@ int textPx(String s) => renderPixelText(s).width;
 
 /// Shared scroll readability cap: one lap of <= 5 panels per loop
 /// (`5 * W_PHYS` pixels = 220px).
-// ignore: constant_identifier_names — verbatim mirror of led_badge.py's name.
+// ignore: constant_identifier_names — historical snake_case name kept.
 const int READABLE_PX = 5 * _wPhys;
 
 /// Per-effect `--text` budgets in RENDERED PIXELS (emoji-aware; characters
 /// would lie: a 7x7 emoji draws 8px wide, an ASCII glyph 6px).
 ///
-/// Matches `led_badge.py::TEXT_PX_LIMITS`:
+/// Matches `originally `TEXT_PX_LIMITS`:
 ///  * tickers (marquee/sinescroll) -> one lap per loop, >5 panels unreadable,
 ///  * terminal line (typewriter) -> whole line readable in the hold,
 ///  * centered boards (splitflap/glitch) -> STRICT screen-width caps,
 ///  * bounce has no cap here (its own `fitText(msg, W_PHYS - 2)` caps it).
-// ignore: constant_identifier_names — verbatim mirror of led_badge.py's name.
+// ignore: constant_identifier_names — historical snake_case name kept.
 const Map<String, int> TEXT_PX_LIMITS = <String, int>{
   'marquee': READABLE_PX, // scrolls; 5 panels/lap max
   'sinescroll': READABLE_PX, // scrolls; 5 panels/lap max
@@ -349,7 +348,7 @@ String _pyRepr(String s) {
 String? textClampNotice(String? name, String? text) =>
     _clampTextForEffect(name, text).$2;
 
-/// Port of `led_badge.py::clamp_text_for_effect` (returns only the cropped
+/// Effect helper `clamp_text_for_effect` (returns only the cropped
 /// text; use [textClampNotice] for the stderr-headsup, if any).
 ///
 /// Applies [name]'s per-effect scroll budget (`null` passes through). Only a
@@ -379,7 +378,7 @@ String? clampTextForEffect(String? name, String? text) =>
       }
     }
     final int fullW = renderPixelText(text).width;
-    // Mirror of led_badge.py's stderr print (Python has no trailing period).
+    // Matches the original reference print (no trailing period).
     final String notice =
         '[!] --text renders ${fullW}px but $name shows at most '
         '${limit}px on screen; showing ${_pyRepr(cropped)} there - '

@@ -45,7 +45,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 void main() {
   const int nFrames = 120;
 
-  test('fx_life matches Python golden (120 frames)', () {
+  test('fx_life matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_life',
       fxLife(nFrames: nFrames, text: null),
@@ -53,7 +53,7 @@ void main() {
     );
   });
 
-  test('fx_rocket matches Python golden (120 frames)', () {
+  test('fx_rocket matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_rocket',
       fxRocket(nFrames: nFrames, text: null),
@@ -61,7 +61,7 @@ void main() {
     );
   });
 
-  test('fx_beam matches Python golden (120 frames)', () {
+  test('fx_beam matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_beam',
       fxBeam(nFrames: nFrames, text: null),
@@ -69,7 +69,7 @@ void main() {
     );
   });
 
-  test('fx_ufo matches Python golden (120 frames)', () {
+  test('fx_ufo matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_ufo',
       fxUfo(nFrames: nFrames, text: null),

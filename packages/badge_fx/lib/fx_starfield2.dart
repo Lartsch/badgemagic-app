@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -15,11 +15,10 @@ const double _sfLag = 0.021;
 /// start negative, so wrap the result into `[0, mod)`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_starfield2` — 3D perspective warp starfield:
+/// Effect helper `fx_starfield2` — 3D perspective warp starfield:
 /// 40 centre-origin polar rays off one vanishing point, depth ramp
 /// `w = 1.036 + 29 * p**1.3`, quarter-path streaks, 2px dash past 14 px.
 ///
-/// Reference: the full `fx_starfield2` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxStarfield2({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(42);
   final List<(double, double, double, double, int)> stars =

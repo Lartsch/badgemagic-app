@@ -1,4 +1,4 @@
-/// Shared, effect-agnostic helpers for the Python `led_badge.py` ports in
+/// Shared, effect-agnostic helpers for the effect generators in
 /// this directory.
 ///
 /// Everything here mirrors general Python semantics used by the reference

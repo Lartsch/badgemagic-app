@@ -1,6 +1,6 @@
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -10,11 +10,10 @@ const int _h = 11;
 /// remainder, so keep the result in `[0, mod)`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_rain` — side-view downpour: fat 3-row cloud deck,
+/// Effect helper `fx_rain` — side-view downpour: fat 3-row cloud deck,
 /// 1px slanted drops falling to the very bottom, splash crowns on impact and
 /// two lightning strikes per loop.
 ///
-/// Reference: the full `fx_rain` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxRain({required int nFrames, String? text}) {
   const List<(int, int)> clouds = <(int, int)>[(1, 16), (26, 16)];
   const List<String> cloudRows = <String>[

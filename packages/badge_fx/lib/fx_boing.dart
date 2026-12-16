@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_boing` — ball slams back and forth across the
+/// Effect helper `fx_boing` — ball slams back and forth across the
 /// panel, squashing flat on impact, stretching in flight; floor line + dent
 /// + starburst. 4 returns per loop. Pure math, no RNG.
 ///
-/// Reference: the full `fx_boing` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxBoing({required int nFrames, String? text}) {
   const int b = 4;
   const double left = 5.0;
@@ -87,7 +86,7 @@ List<List<List<bool>>> fxBoing({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Port of `led_badge.py::outline` — 129-point ellipse sampled on a 128-seg
+/// Effect helper `outline` — 129-point ellipse sampled on a 128-seg
 /// circle, stroked as line segments between consecutive samples.
 void _outline(
     List<List<bool>> g, double cx, double cy, double rx, double ry) {
@@ -107,7 +106,7 @@ void _outline(
   }
 }
 
-/// Port of `led_badge.py::draw_line` — Bresenham line segment clipped to
+/// Effect helper `draw_line` — Bresenham line segment clipped to
 /// (H, W_PHYS). Inputs are rounded with Python's ties-to-even rule.
 void _drawLine(List<List<bool>> grid, num x0, num y0, num x1, num y1) {
   int ix0 = fxRound(x0.toDouble());

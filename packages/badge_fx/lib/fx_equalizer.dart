@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -36,11 +36,10 @@ double _prof(int mode, double x, PyRandom rng) {
   return (rng.random() < 0.35) ? 4.0 + 6.0 * rng.random() : 2.0 + 2.0 * x;
 }
 
-/// Port of `led_badge.py::fx_equalizer` — 22-band spectrum with meter
+/// Effect helper `fx_equalizer` — 22-band spectrum with meter
 /// ballistics. The Python loop runs `n_frames * 2` iterations and keeps only
 /// the second half (the `history` list), exactly like `fx_cylon`.
 ///
-/// Reference: the full `fx_equalizer` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxEqualizer({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(38);
   const int bands = 22;

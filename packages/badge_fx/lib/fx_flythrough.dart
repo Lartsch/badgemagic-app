@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_flythrough` — gate-seated tunnel: hairline
+/// Effect helper `fx_flythrough` — gate-seated tunnel: hairline
 /// depth rings marching out of a portal. Pure math (set/graph bookkeeping,
 /// no RNG).
 ///
-/// Reference: the `fx_flythrough` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxFlythrough({required int nFrames, String? text}) {
   const double period = 4.5;
   const int trips = 24;

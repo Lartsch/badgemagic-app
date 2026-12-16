@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's module constants
+// Portrait canvas, module constants defined here
 // (_FW_ROWS = 44, _FW_COLS = 11); the physical frame is its transpose.
 const int _fwRows = 44;
 const int _fwCols = 11;
@@ -40,11 +40,9 @@ const double _fwSpan = 0.80;
 const double _fwAscend = 0.58;
 const double _fwFlash = 0.65;
 
-/// Port of `led_badge.py::fx_fireworks_portrait` — rockets climb a 44-row
+/// Effect helper `fx_fireworks_portrait` — rockets climb a 44-row
 /// night sky and bloom over a skyline. Pure math, no RNG.
 ///
-/// Reference: the `fx_fireworks_portrait` body in
-/// `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxFireworksPortrait({required int nFrames, String? text}) {
   int n = nFrames;
   if (n < 1) {

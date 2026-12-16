@@ -1,11 +1,11 @@
-// GENERATED FILE - do not edit by hand.
+// Effect catalog. Hand-maintained - THE APP IS THE SOURCE OF TRUTH.
+// (It used to be generated from a Python registry; that pipeline is gone.)
 //
-// Source of truth: custom-animations/led_badge.py (EFFECTS registry).
-// Regenerate with: custom-animations/venv/bin/python scripts/gen_custom_fx.py
+// After changing a generator, pin its new frames with:
+//   dart run tools/led_badge_cli/bin/fx_review.dart bless <effect-id>
 
-/// One custom animation from the ported `led_badge.py` EFFECTS
-/// registry (generated procedurally at runtime via
-/// `generatedFxRegistry` - no bundled assets).
+/// One custom animation from the local `generatedFxRegistry`
+/// (generated procedurally at runtime - no bundled assets).
 class CustomFx {
   final String id;
   final String name;

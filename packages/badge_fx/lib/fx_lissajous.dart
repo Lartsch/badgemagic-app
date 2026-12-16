@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_lissajous` — parametric Lissajous figure-8
+/// Effect helper `fx_lissajous` — parametric Lissajous figure-8
 /// with a seamless phosphor trail sampled at its own rate (independent of
 /// the frame budget). Pure math (deterministic), no RNG.
 List<List<List<bool>>> fxLissajous({required int nFrames, String? text}) {

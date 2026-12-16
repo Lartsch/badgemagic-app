@@ -46,7 +46,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
     decodeCustomFxSpritesheet(loadAsset(relPath)).frames;
 
 void main() {
-  test('fx_plasma matches Python golden (120 frames)', () {
+  test('fx_plasma matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_plasma',
       fxPlasma(nFrames: 120),
@@ -54,7 +54,7 @@ void main() {
     );
   });
 
-  test('fx_wave matches Python golden (120 frames)', () {
+  test('fx_wave matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_wave',
       fxWave(nFrames: 120),
@@ -62,7 +62,7 @@ void main() {
     );
   });
 
-  test('fx_tunnel matches Python golden (120 frames)', () {
+  test('fx_tunnel matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_tunnel',
       fxTunnel(nFrames: 120),
@@ -70,7 +70,7 @@ void main() {
     );
   });
 
-  test('fx_heartbeat matches Python golden (120 frames)', () {
+  test('fx_heartbeat matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_heartbeat',
       fxHeartbeat(nFrames: 120),

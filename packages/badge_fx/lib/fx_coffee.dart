@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_coffee` — coffee break gag: googly-eyed mug
+/// Effect helper `fx_coffee` — coffee break gag: googly-eyed mug
 /// steams, vibrates after caffeine, then sips (twice per loop). Pure math,
 /// no RNG.
 ///
-/// Reference: the full `fx_coffee` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxCoffee({required int nFrames, String? text}) {
   const int x0Body = 14; // X0, mug body columns (inclusive)
   const int x1Body = 29; // X1
@@ -151,7 +150,7 @@ List<List<List<bool>>> fxCoffee({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Port of `led_badge.py::draw_line` — Bresenham line segment clipped to
+/// Effect helper `draw_line` — Bresenham line segment clipped to
 /// (H, W_PHYS). Inputs are rounded with Python's ties-to-even rule.
 void _drawLine(List<List<bool>> grid, num x0, num y0, num x1, num y1) {
   int ix0 = fxRound(x0.toDouble());

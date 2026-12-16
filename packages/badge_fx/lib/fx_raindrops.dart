@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -13,11 +13,10 @@ const int _h = 11;
 /// result into `[0, mod)`.
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_raindrops` — ripples with the causal DROP: every
+/// Effect helper `fx_raindrops` — ripples with the causal DROP: every
 /// cycle a single LED accelerates down from above, splashes a 3px crown on
 /// impact, and its ripple is born exactly there.
 ///
-/// Reference: the full `fx_raindrops` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxRaindrops({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(77);
   const int nDrops = 5;

@@ -52,7 +52,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 void main() {
   const int nFrames = 120;
 
-  test('fx_boids matches Python golden (120 frames)', () {
+  test('fx_boids matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_boids',
       fxBoids(nFrames: nFrames),
@@ -60,7 +60,7 @@ void main() {
     );
   });
 
-  test('fx_equalizer matches Python golden (120 frames)', () {
+  test('fx_equalizer matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_equalizer',
       fxEqualizer(nFrames: nFrames),
@@ -68,7 +68,7 @@ void main() {
     );
   });
 
-  test('fx_fire matches Python golden (120 frames)', () {
+  test('fx_fire matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_fire',
       fxFire(nFrames: nFrames),
@@ -76,7 +76,7 @@ void main() {
     );
   });
 
-  test('fx_matrix matches Python golden (120 frames)', () {
+  test('fx_matrix matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_matrix',
       fxMatrix(nFrames: nFrames),
@@ -84,7 +84,7 @@ void main() {
     );
   });
 
-  test('fx_raindrops matches Python golden (120 frames)', () {
+  test('fx_raindrops matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_raindrops',
       fxRaindrops(nFrames: nFrames),
@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('fx_snake matches Python golden (120 frames)', () {
+  test('fx_snake matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_snake',
       fxSnake(nFrames: nFrames),
@@ -100,7 +100,7 @@ void main() {
     );
   });
 
-  test('fx_starfield2 matches Python golden (120 frames)', () {
+  test('fx_starfield2 matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_starfield2',
       fxStarfield2(nFrames: nFrames),
@@ -108,7 +108,7 @@ void main() {
     );
   });
 
-  test('fx_warp matches Python golden (120 frames)', () {
+  test('fx_warp matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_warp',
       fxWarp(nFrames: nFrames),

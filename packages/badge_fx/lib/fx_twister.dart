@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_twister` — classic Amiga 3D horizontal rotating
+/// Effect helper `fx_twister` — classic Amiga 3D horizontal rotating
 /// twister bar (spans full 11 rows). Pure math (deterministic), no RNG.
 ///
-/// Reference: the `fx_twister` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxTwister({required int nFrames, String? text}) {
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   const double cy = 5.0;

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (_MON_ROWS = 11, _MON_COLS = 44).
 const int _monRows = 11;
 const int _monCols = 44;
@@ -130,7 +130,7 @@ const List<String> _monWolfHowl = <String>[
 ];
 const List<double> _monWolfPoses = <double>[0.30, 0.45, 0.72];
 
-/// Port of `led_badge.py::fx_moon` — moonrise over a one-row night floor
+/// Effect helper `fx_moon` — moonrise over a one-row night floor
 /// with three static trees and six twinkling stars; while the moon is up a
 /// wolf at bottom-centre morphs sit -> stand -> howl -> sit. Pure math and
 /// tables (deterministic), no RNG.

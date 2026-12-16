@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 /// Faithful port of CPython's `random.Random` (Mersenne Twister MT19937)
-/// — exactly what `led_badge.py` drives its seeded effects with.
+/// — the algorithm the effect seeds were authored against.
 ///
 /// Every observable used by the effects is reproduced with CPython
 /// semantics:
 ///  * seeding: `init_by_array` over the single 32-bit word of the int seed
-///    (all seeds in led_badge.py are small positive ints)
+///    (all seeds in the original design are small positive ints)
 ///  * `random()`  : `((genrand >> 5) * 2^26 + (genrand >> 6)) / 2^53`
 ///  * `randint(a,b)` : `a + _randbelow(b - a + 1)`
 ///  * `_randbelow(n)` : `k = n.bit_length(); r = getrandbits(k); while r >= n`
@@ -38,7 +38,7 @@ class PyRandom {
 
   void _initByArray(int key) {
     // CPython random_seed(): split |int| into 32-bit LITTLE-endian words
-    // (all seeds in led_badge.py are small, but handle multi-word too).
+    // (all seeds in the original design are small, but handle multi-word too).
     final List<int> words = <int>[];
     int rest = key;
     if (rest == 0) {

@@ -67,7 +67,7 @@ rules — running the command again is harmless.
 Not needed for anything else:
 
 - any Python 3 with **`pyusb`** installed (`pip install pyusb`)
-  - auto-probes `custom-animations/venv`, `venv`, `python3`
+  - auto-probes `venv`, `python3`
   - or point at your own: `led-badge --flash-python --python /path/to/venv/bin/python`
 - the upstream flasher script (`led-badge-11x44.py` from
   [led-name-badge-ls32](https://github.com/fossasia/led-name-badge-ls32))

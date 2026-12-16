@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_plasma` — multi-sine interference plasma
+/// Effect helper `fx_plasma` — multi-sine interference plasma
 /// (seamless). Pure math, no RNG.
 ///
 /// Reference:

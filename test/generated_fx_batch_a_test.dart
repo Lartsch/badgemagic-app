@@ -45,7 +45,7 @@ void verifyAgainstGolden(
 }
 
 void main() {
-  group('generated fxs (batch A) match Python goldens (120 frames)', () {
+  group('generated fxs (batch A) match golden fixtures (120 frames)', () {
     test('fx_boing matches test/fixtures/sprites/boing.png', () {
       verifyAgainstGolden('boing', fxBoing(nFrames: 120),
           goldenFrames('boing.png'));

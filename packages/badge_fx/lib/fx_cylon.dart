@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_cylon` — Battlestar Galactica / K.I.T.T.
+/// Effect helper `fx_cylon` — Battlestar Galactica / K.I.T.T.
 /// sweeping scanner eye (seamless). Pure math, no RNG.
 ///
-/// Reference: the full `fx_cylon` body in `custom-animations/led_badge.py`.
 /// The Python loop runs `n_frames * 2` iterations and renders only the
 /// second half, using the accumulated 10-entry `history` trail.
 List<List<List<bool>>> fxCylon({required int nFrames, String? text}) {

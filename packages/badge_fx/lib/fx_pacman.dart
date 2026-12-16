@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -55,11 +55,10 @@ void _blit(List<List<bool>> grid, List<List<int>> sprite, int x0, int y0,
   }
 }
 
-/// Port of `led_badge.py::fx_pacman` — arcade Pac-Man eating pellets,
+/// Effect helper `fx_pacman` — arcade Pac-Man eating pellets,
 /// grabbing a power pellet and chasing a ghost. Pure math/table driven
 /// (deterministic ping-pong sweep), no RNG.
 ///
-/// Reference: the full `fx_pacman` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPacman({required int nFrames, String? text}) {
   const int pacXStart = -6;
   const int pacXEnd = 55;

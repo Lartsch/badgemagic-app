@@ -2,16 +2,15 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_wavecurl` — breaking-wave crest that travels
+/// Effect helper `fx_wavecurl` — breaking-wave crest that travels
 /// left to right with a stipple body, drifting glints and a curling lip.
 /// Pure math (deterministic), no RNG.
 ///
-/// Reference: the `fx_wavecurl` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
   final List<List<List<bool>>> fr = <List<List<bool>>>[];
   final int n = nFrames;

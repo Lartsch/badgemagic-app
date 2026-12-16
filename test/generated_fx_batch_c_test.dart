@@ -55,7 +55,7 @@ void verifyAgainstGolden(String effectId,
 void main() {
   const int n = 120;
 
-  test('fx_jelly matches Python golden (120 frames)', () {
+  test('fx_jelly matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_jelly',
       fxJelly(nFrames: n),
@@ -63,7 +63,7 @@ void main() {
     );
   });
 
-  test('fx_lissajous matches Python golden (120 frames)', () {
+  test('fx_lissajous matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_lissajous',
       fxLissajous(nFrames: n),
@@ -71,7 +71,7 @@ void main() {
     );
   });
 
-  test('fx_live matches Python golden (120 frames)', () {
+  test('fx_live matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_live',
       fxLive(nFrames: n),
@@ -79,7 +79,7 @@ void main() {
     );
   });
 
-  test('fx_metaballs matches Python golden (120 frames)', () {
+  test('fx_metaballs matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_metaballs',
       fxMetaballs(nFrames: n),
@@ -87,7 +87,7 @@ void main() {
     );
   });
 
-  test('fx_moody matches Python golden (120 frames)', () {
+  test('fx_moody matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_moody',
       fxMoody(nFrames: n),
@@ -95,7 +95,7 @@ void main() {
     );
   });
 
-  test('fx_moon matches Python golden (120 frames)', () {
+  test('fx_moon matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_moon',
       fxMoon(nFrames: n),
@@ -103,7 +103,7 @@ void main() {
     );
   });
 
-  test('fx_newton matches Python golden (120 frames)', () {
+  test('fx_newton matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_newton',
       fxNewton(nFrames: n),
@@ -111,7 +111,7 @@ void main() {
     );
   });
 
-  test('fx_nyan_cat matches Python golden (120 frames)', () {
+  test('fx_nyan_cat matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'fx_nyan_cat',
       fxNyanCat(nFrames: n),

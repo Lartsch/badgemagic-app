@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'np_random.dart';
 
-// Portrait canvas from led_badge.py (_PT_ROWS = 44, _PT_COLS = 11, _PT_CX = 5).
+// Portrait canvas as originally specified (_PT_ROWS = 44, _PT_COLS = 11, _PT_CX = 5).
 const int _ptRows = 44;
 const int _ptCols = 11;
 const int _ptCx = 5;
@@ -45,7 +45,7 @@ const List<String> _person = <String>[
   '.#...#.', // feet
 ];
 
-/// Port of `led_badge.py::fx_beam` — [PORTRAIT] a hovering saucer beams up
+/// Effect helper `fx_beam` — [PORTRAIT] a hovering saucer beams up
 /// a stick man, then pockets it.
 ///
 /// Per active frame `f` an `np.random.RandomState(f)` → [NpRandomState] is
@@ -159,7 +159,7 @@ List<List<List<bool>>> fxBeam({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Port of `led_badge.py::_stars` — suspended sparkle cells that blink on a
+/// Effect helper `_stars` — suspended sparkle cells that blink on a
 /// per-star duty cycle (a cycle of 0 means permanently lit).
 void _stars(List<List<bool>> grid, double u) {
   for (final List<num> star in _safeStars) {

@@ -97,9 +97,9 @@ void main() {
   });
 
   group('clampTextForEffect', () {
-    // Ground truth probed from custom-animations/led_badge.py via
-    // custom-animations/venv/bin/python (return values of
-    // clamp_text_for_effect). Limits: typewriter 76px, splitflap/glitch 44px,
+    // Ground truth from the original design's clamp_text_for_effect
+    // return values (kept as literal expectations). Limits:
+    // typewriter 76px, splitflap/glitch 44px,
     // marquee/sinescroll 220px (READABLE_PX).
     const Map<String, List<String>> cases = <String, List<String>>{
       // limit 76

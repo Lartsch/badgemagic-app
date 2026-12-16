@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas (P_ROWS = 44, P_COLS = 11), mirroring led_badge.py's
+// Portrait canvas (P_ROWS = 44, P_COLS = 11); the
 // module constants. Frames are built in portrait layout and transposed to
 // the physical (H, W_PHYS) layout on append.
 const int _periRows = 44;
@@ -103,12 +103,10 @@ void _drawFish(List<List<bool>> grid, double x0, double y0,
   }
 }
 
-/// Port of `led_badge.py::fx_periscope` — [PORTRAIT] submarine periscope:
+/// Effect helper `fx_periscope` — [PORTRAIT] submarine periscope:
 /// hull sits on the bottom, the scope rises clear above the waves, sweeps
 /// left/right three times and retracts before the loop restarts. Pure math
 /// (sin/cos/trapezoid phase windows), no RNG.
-///
-/// Reference: the full `fx_periscope` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPeriscope({required int nFrames, String? text}) {
   final int n = math.max(1, nFrames);
   final List<List<List<bool>>> frames = <List<List<bool>>>[];

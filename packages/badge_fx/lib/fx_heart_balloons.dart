@@ -1,6 +1,6 @@
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's P_COLS = H = 11,
+// Portrait canvas (P_COLS = H = 11,
 // P_ROWS = W_PHYS = 44; the physical frame is its transpose.
 const int _pRows = 44;
 const int _pCols = 11;
@@ -8,7 +8,7 @@ const int _pCols = 11;
 /// BIG rows 34..40; 34 clear rows above it.
 const int _pTop = 34;
 
-/// 9-7-5-3-1 V-tip heart (led_badge.py::IMPROVED_HEART).
+/// 9-7-5-3-1 V-tip heart (originally `IMPROVED_HEART).
 const List<String> _big = <String>[
   '.##...##.',
   '####.####',
@@ -26,11 +26,10 @@ const int _rings = 3; // concurrent balloons (RISE/RINGS rows apart)
 const int _cycles = 2; // rise runs per loop -> exact seam
 const double _rise = 46.0; // travel per run; > panel, so balloons clip out
 
-/// Port of `led_badge.py::fx_heart_balloons` — [PORTRAIT] source heart low
+/// Effect helper `fx_heart_balloons` — [PORTRAIT] source heart low
 /// on the vertical strip, pulsing through THREE stages and releasing HEART
 /// BALLOONS that float up the strip untouched. Pure math, no RNG.
 ///
-/// Reference: the `fx_heart_balloons` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxHeartBalloons({required int nFrames, String? text}) {
   // balloon stencil = outline of BIG's solid shape, stamped at heart rows
   final List<List<bool>> stamp = List<List<bool>>.generate(

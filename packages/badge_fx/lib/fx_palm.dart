@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's module constants:
+// Portrait canvas, module constants defined here:
 // P_COLS = H = 11 (wide), P_ROWS = W_PHYS = 44 (tall).
 const int _pRows = 44;
 const int _pCols = 11;
@@ -99,12 +99,11 @@ int _palmTrunkCol(int r, double wind, int dxCrown) {
   return math.max(3, math.min(_pCols - 1, base + d));
 }
 
-/// Port of `led_badge.py::fx_palm` — [PORTRAIT] sun over a swaying palm:
+/// Effect helper `fx_palm` — [PORTRAIT] sun over a swaying palm:
 /// gusts bend crown and trunk in a one-frame top-down whip, a bird crosses
 /// the sky twice, a coconut drops down each lane, and the shore rows twinkle.
 /// Pure math (sin phases + static art tables), no RNG.
 ///
-/// Reference: the full `fx_palm` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPalm({required int nFrames, String? text}) {
   const int nCoco = 2; // one per lane
   const double cocoLife = 0.5; // exactly half a loop each

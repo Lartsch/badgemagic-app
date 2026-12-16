@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_metaballs` — liquid organic metaball blobs
+/// Effect helper `fx_metaballs` — liquid organic metaball blobs
 /// (100% periodic seamless frequencies). Pure math (deterministic), no RNG.
 ///
 /// Note: the Python source accumulates into a float32 field; verified

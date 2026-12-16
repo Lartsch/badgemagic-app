@@ -2,15 +2,14 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_breakout` — autonomous Atari Breakout with
+/// Effect helper `fx_breakout` — autonomous Atari Breakout with
 /// destructible bricks and an AI paddle. Pure math, no RNG.
 ///
-/// Reference: the full `fx_breakout` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxBreakout({required int nFrames, String? text}) {
   // bricks = np.ones((3, 11), dtype=bool)
   List<List<bool>> bricks = List.generate(

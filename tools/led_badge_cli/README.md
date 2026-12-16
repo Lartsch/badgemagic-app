@@ -3,7 +3,7 @@
 > **Installing on a new machine?** See [DEPENDENCIES.md](DEPENDENCIES.md)
 > for what you need (spoiler: one library + one udev call on Linux).
 
-The Dart replacement for `custom-animations/led_badge.py`. Lists, previews
+Standalone LED badge animation tool (Dart). Lists, previews
 and exports all 68 animations, flashing via the upstream
 [led-name-badge-ls32](https://github.com/fossasia/led-name-badge-ls32)
 flasher — same flags, same output, same bytes.
@@ -62,7 +62,7 @@ The native open sequence mirrors python's - kernel driver detached
 `--flash-python` keeps the upstream flasher as an *option*: it looks for
 `led-name-badge-ls32/led-badge-11x44.py` next to the repo (or
 `$LED_BADGE_FLASHER`) and a python with `pyusb` - probing
-`custom-animations/venv`, `venv`, `python3`
+`venv`, `python3`
 (or `$LED_BADGE_PYTHON`, or your own `--python`). Use `--python` to point
 at any venv.
 

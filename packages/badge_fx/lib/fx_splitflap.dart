@@ -2,12 +2,12 @@ import 'fx_support.dart';
 import 'py_random.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_splitflap` — airport departure-board /
+/// Effect helper `fx_splitflap` — airport departure-board /
 /// password-cracker glyph lock-in.
 ///
 /// ONE `random.Random(3838)` instance lives outside the frame loop; the

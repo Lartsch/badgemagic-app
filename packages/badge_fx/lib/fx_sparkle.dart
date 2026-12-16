@@ -4,12 +4,12 @@ import 'fx_support.dart';
 import 'py_random.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_sparkle` — centered banner surrounded by
+/// Effect helper `fx_sparkle` — centered banner surrounded by
 /// twinkling stars & shooting sparks.
 ///
 /// TWO independent RNG instances: `Random(909)` (star phases/types) is drawn

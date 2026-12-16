@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -20,7 +20,7 @@ const List<(double, String, int)> _pulseStages = <(double, String, int)>[
   (1.0, 'TINY', 2),
 ];
 
-/// Port of `led_badge.py::_pulse_frames` with `fx_pulse`'s arguments —
+/// Effect helper `_pulse_frames` with `fx_pulse`'s arguments —
 /// small beating heart over a heart-shaped ripple distance field.
 ///
 /// The sprite palette (BIG/SMALL/TINY) mirrors Python's `SPRITES` dict.
@@ -122,10 +122,9 @@ List<List<List<bool>>> _pulseFrames(
   return frames;
 }
 
-/// Port of `led_badge.py::fx_pulse` — pulsating centered heart (rows 2..8)
+/// Effect helper `fx_pulse` — pulsating centered heart (rows 2..8)
 /// sending heart-shaped ripples to all four panel edges. Pure math, no RNG.
 ///
-/// Reference: `fx_pulse` / `_pulse_frames` in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPulse({required int nFrames, String? text}) {
   return _pulseFrames(
     nFrames,

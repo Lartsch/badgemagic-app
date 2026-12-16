@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_typewriter` — hacker terminal typewriter with
+/// Effect helper `fx_typewriter` — hacker terminal typewriter with
 /// blinking block cursor and scanline wipe. Pure timeline math, no RNG.
 ///
 /// Reference:

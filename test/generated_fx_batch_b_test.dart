@@ -44,41 +44,41 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
     decodeCustomFxSpritesheet(File(relPath).readAsBytesSync()).frames;
 
 void main() {
-  test('fx_fireworks matches Python golden (120 frames)', () {
+  test('fx_fireworks matches golden fixtures (120 frames)', () {
     verifyAgainstGolden('fireworks', fxFireworks(nFrames: 120),
         goldenFrames('test/fixtures/sprites/fireworks.png'));
   });
 
-  test('fx_fireworks_portrait matches Python golden (120 frames)', () {
+  test('fx_fireworks_portrait matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
         'fireworks-portrait',
         fxFireworksPortrait(nFrames: 120),
         goldenFrames('test/fixtures/sprites/fireworks-portrait.png'));
   });
 
-  test('fx_fishing matches Python golden (120 frames)', () {
+  test('fx_fishing matches golden fixtures (120 frames)', () {
     verifyAgainstGolden('fishing', fxFishing(nFrames: 120),
         goldenFrames('test/fixtures/sprites/fishing.png'));
   });
 
-  test('fx_flythrough matches Python golden (120 frames)', () {
+  test('fx_flythrough matches golden fixtures (120 frames)', () {
     verifyAgainstGolden('flythrough', fxFlythrough(nFrames: 120),
         goldenFrames('test/fixtures/sprites/flythrough.png'));
   });
 
-  test('fx_gum matches Python golden (120 frames)', () {
+  test('fx_gum matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
         'gum', fxGum(nFrames: 120), goldenFrames('test/fixtures/sprites/gum.png'));
   });
 
-  test('fx_heart_balloons matches Python golden (120 frames)', () {
+  test('fx_heart_balloons matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
         'heart-balloons',
         fxHeartBalloons(nFrames: 120),
         goldenFrames('test/fixtures/sprites/heart-balloons.png'));
   });
 
-  test('fx_invaders matches Python golden (120 frames)', () {
+  test('fx_invaders matches golden fixtures (120 frames)', () {
     verifyAgainstGolden('invaders', fxInvaders(nFrames: 120),
         goldenFrames('test/fixtures/sprites/invaders.png'));
   });

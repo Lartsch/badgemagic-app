@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's module constants:
+// Portrait canvas, module constants defined here:
 // P_COLS = H = 11 (wide), P_ROWS = W_PHYS = 44 (tall). Frames are built in
 // portrait orientation and transposed back to the physical (11 x 44) layout.
 const int _pRows = 44;
@@ -51,13 +51,11 @@ const List<String> _spriteSmall = <String>[
 ];
 const List<String> _spriteTiny = <String>['##.##', '#####', '.###.', '..#..'];
 
-/// Port of `led_badge.py::fx_pulse_portrait` — [PORTRAIT] heart-balloons'
+/// Effect helper `fx_pulse_portrait` — [PORTRAIT] heart-balloons'
 /// 3-stage heart centred on the strip, emitting ripples that are born as a
 /// scaled heart outline, freeze at `S_GOOD`, then split into a crown climbing
 /// and a wedge sinking off-panel. Pure math, no RNG.
 ///
-/// Reference: the full `fx_pulse_portrait` body in
-/// `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPulsePortrait({required int nFrames, String? text}) {
   const int beats = 4; // same beat windows as pulse2 / heart-balloons
   const int rings = 2; // concurrent ripples (each splits into halves)

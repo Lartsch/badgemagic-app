@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_subwoofer` — a full-panel dot grille that
+/// Effect helper `fx_subwoofer` — a full-panel dot grille that
 /// ripples outward from the centre on every beat, purely in dots.
 /// Pure math (deterministic), no RNG.
 ///
@@ -13,7 +13,6 @@ const int _h = 11;
 /// index grids; `np.hypot` is `sqrt(a * a + b * b)`; all scatter writes are
 /// plain OR-into-True.
 ///
-/// Reference: the `fx_subwoofer` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxSubwoofer({required int nFrames, String? text}) {
   final double cx = _wPhys / 2 - 0.5;
   final double cy = (_h - 1) / 2;

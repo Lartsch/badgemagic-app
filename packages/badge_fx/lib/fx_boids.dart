@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -15,11 +15,10 @@ double _wrap(double v, num mod) => ((v % mod) + mod) % mod;
 /// Euclidean norm — Python's `math.hypot(a, b)` for the magnitudes used here.
 double _hypot(double a, double b) => math.sqrt(a * a + b * b);
 
-/// Port of `led_badge.py::fx_boids` — flocking boids with per-bird
+/// Effect helper `fx_boids` — flocking boids with per-bird
 /// personalities, ping-pong looped (the first half integrates forward, the
 /// second half replays the stored frames — seam = 0).
 ///
-/// Reference: the full `fx_boids` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxBoids({required int nFrames, String? text}) {
   final int n = nFrames < 1 ? 1 : nFrames;
   final PyRandom rng = PyRandom(99);

@@ -1,6 +1,6 @@
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -10,7 +10,7 @@ const int _h = 11;
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
 /// Python's `_SF_RUNS`: (cos, sin, birth_radius, exit_radius, birth_frame)
-/// rows of `led_badge.py`, verbatim bit-for-bit.
+/// rows, bit-for-bit against the original design.
 const List<(double, double, double, double, int)> _sfRuns =
     <(double, double, double, double, int)>[
     (0.1380713072899702, 0.9904222907948097, 0.0, 5.654153841293317, 0),
@@ -119,12 +119,11 @@ const List<(double, double, double, double, int)> _sfRuns =
     (-0.9901105652830327, -0.14028923164275145, 14.007092894960847, 22.8257336023271, 69),
 ];
 
-/// Port of `led_badge.py::fx_starfield` — center-emergence starfield: every
+/// Effect helper `fx_starfield` — center-emergence starfield: every
 /// star runs down one of 40 even polar rays spreading from the single origin
 /// pixel (21.5, 5) outward in all directions, with a linear speed ramp over
 /// its own age.
 ///
-/// Reference: the full `fx_starfield` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxStarfield({required int nFrames, String? text}) {
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   final List<(double, double, double, double, double, double, double)> runs =

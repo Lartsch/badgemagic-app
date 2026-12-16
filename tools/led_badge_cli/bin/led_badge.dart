@@ -1,7 +1,7 @@
 // ignore_for_file: avoid_print  // a CLI whose product IS stdout output
 // Standalone terminal tool for the Badge Magic LED animations.
 //
-// Dart replacement for `custom-animations/led_badge.py`: same CLI surface
+//Same CLI surface the retired python tool offered:
 // (list, shortcodes, preview, PNG/GIF export, playlist, flash) but the
 // effect core comes from the shared `badge_fx` package - the exact code
 // the app bundles - so Python is only needed for flashing, delegated to
@@ -42,17 +42,15 @@ String? firstExisting(List<String?> candidates) {
   return null;
 }
 
-/// Picks the python interpreter for --flash by PROBING for the flash
-/// dependency (`pyusb`) rather than only checking paths: the historical
-/// home of pyusb is the generator's venv (custom-animations/venv), which
-/// may disappear once the Python generator is retired - so every
-/// candidate gets a real capability check before we fall back.
+/// Picks the python interpreter for the legacy --flash-python mode by
+/// PROBING for the flash dependency (`pyusb`) rather than trusting paths:
+/// the Python generator venv is long gone, so every candidate gets a real
+/// capability check before we fall back.
 String resolveFlashPython({String? explicit}) {
   if (explicit != null) return explicit; // --python: trust the user
   final List<String> candidates = [
     if (Platform.environment['LED_BADGE_PYTHON'] != null)
       Platform.environment['LED_BADGE_PYTHON']!,
-    'custom-animations/venv/bin/python',
     'venv/bin/python',
     'python3',
   ];
@@ -79,7 +77,6 @@ String defaultFlasher() =>
     firstExisting([
       Platform.environment['LED_BADGE_FLASHER'],
       'led-name-badge-ls32/led-badge-11x44.py',
-      'custom-animations/led-name-badge-ls32/led-badge-11x44.py',
     ]) ??
     'led-name-badge-ls32/led-badge-11x44.py';
 

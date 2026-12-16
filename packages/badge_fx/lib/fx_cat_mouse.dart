@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Canvas, mirroring led_badge.py's module constants (_CM_ROWS = 11,
+// Canvas, module constants defined here (_CM_ROWS = 11,
 // _CM_COLS = 44).
 const int _cmRows = 11;
 const int _cmCols = 44;
@@ -91,11 +91,10 @@ const List<String> _mouse = <String>[
   '..###..',
 ];
 
-/// Port of `led_badge.py::fx_cat_mouse` — cartoon chase gag that ends
+/// Effect helper `fx_cat_mouse` — cartoon chase gag that ends
 /// exactly in its starting pose (cat naps, wakes, bolts for the mouse hole,
 /// skids, looks around, trots home, sleeps again). Pure math, no RNG.
 ///
-/// Reference: the full `fx_cat_mouse` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxCatMouse({required int nFrames, String? text}) {
   final int n = nFrames.toInt();
 
@@ -191,7 +190,7 @@ List<List<List<bool>>> fxCatMouse({required int nFrames, String? text}) {
   return out;
 }
 
-/// Port of `led_badge.py::_cm_paint` — OR `art` into `frame`; everything
+/// Effect helper `_cm_paint` — OR `art` into `frame`; everything
 /// stays ON TOP of the floor row so the floor pixels never change.
 void _cmPaint(List<List<bool>> frame, List<String> art, int x, int y) {
   for (final List<int> cell in _cmCells(art)) {
@@ -203,7 +202,7 @@ void _cmPaint(List<List<bool>> frame, List<String> art, int x, int y) {
   }
 }
 
-/// Port of `led_badge.py::_cm_cells` — [(row, col)] for an ASCII sprite.
+/// Effect helper `_cm_cells` — [(row, col)] for an ASCII sprite.
 List<List<int>> _cmCells(List<String> art) {
   final List<List<int>> cells = <List<int>>[];
   for (int r = 0; r < art.length; r++) {

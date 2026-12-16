@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -17,11 +17,10 @@ double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 /// identical lit/unlit decisions for every cell of this effect.
 double _hypot(double dx, double dy) => math.sqrt(dx * dx + dy * dy);
 
-/// Port of `led_badge.py::fx_signal` — slim transmission tower: narrow lattice
+/// Effect helper `fx_signal` — slim transmission tower: narrow lattice
 /// mast (nearly parallel legs), blinking beacon, expanding elliptical wave
 /// arcs passing BEHIND it.
 ///
-/// Reference: the full `fx_signal` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxSignal({required int nFrames, String? text}) {
   const double ax = 21.5, ay = 2.0;
   const double period = 9.0, head = 1.5;

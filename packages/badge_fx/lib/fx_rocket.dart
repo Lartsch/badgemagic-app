@@ -4,7 +4,7 @@ import 'fx_support.dart';
 import 'np_random.dart';
 import 'py_random.dart';
 
-// Portrait canvas from led_badge.py (P_COLS = H = 11, P_ROWS = W_PHYS = 44).
+// Portrait canvas as originally specified (P_COLS = H = 11, P_ROWS = W_PHYS = 44).
 const int _pRows = 44;
 const int _pCols = 11;
 
@@ -43,7 +43,7 @@ const List<List<num>> _stars = <List<num>>[
   <num>[9, 33, 0, 0.0],
 ];
 
-/// Port of `led_badge.py::fx_rocket` — [PORTRAIT] countdown liftoff: a ship
+/// Effect helper `fx_rocket` — [PORTRAIT] countdown liftoff: a ship
 /// on the pad ignites and climbs out of frame through a starry sky.
 ///
 /// Per frame `f` TWO independent RNGs are built:

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -18,10 +18,9 @@ const List<(double, double, double, double, int)> _shells =
 /// Each shell's lifetime as a fraction of the loop (0.20 = cooldown).
 const double _activeSpan = 0.54;
 
-/// Port of `led_badge.py::fx_fireworks` — staggered rockets shooting up with
+/// Effect helper `fx_fireworks` — staggered rockets shooting up with
 /// tails & blooming into radial starbursts. Pure math, no RNG.
 ///
-/// Reference: the `fx_fireworks` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxFireworks({required int nFrames, String? text}) {
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {

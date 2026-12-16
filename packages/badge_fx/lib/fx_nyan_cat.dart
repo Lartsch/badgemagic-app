@@ -1,4 +1,4 @@
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -6,7 +6,7 @@ const int _h = 11;
 /// 13-frame Nyan-cat source strip baked in (roundtrip-verified against the
 /// provided sprite: 572x11 = 13 frames of 44x11). Each frame is 11 rows x
 /// 12 hex chars: 44 art bits + 4 pad bits per row, MSB first — the blob
-/// starts at index 0, decodable directly. Exactly `led_badge.py`'s
+/// starts at index 0, decodable directly. Exactly the original spec's
 /// `_NYAN_HEX` concatenation, cut at the frame boundaries (132 hex chars
 /// per frame, as `_nyan_source` slices it).
 const String _nyanHex =
@@ -62,7 +62,7 @@ List<List<List<bool>>> _nyanSource() {
   return grids;
 }
 
-/// Port of `led_badge.py::fx_nyan_cat` — the 13-frame pixel-art loop
+/// Effect helper `fx_nyan_cat` — the 13-frame pixel-art loop
 /// embedded as hex; every output frame advances the art ONE step
 /// (k = f % 13). Pure table data (deterministic), no RNG.
 List<List<List<bool>>> fxNyanCat({required int nFrames, String? text}) {

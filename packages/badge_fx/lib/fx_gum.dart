@@ -2,14 +2,14 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
 double _frac(double t) => t - t.floorToDouble();
 
-/// Ellipse stroke used by the bubble, mirroring `led_badge.py::outline`.
+/// Ellipse stroke used by the bubble, mirroring `originally `outline`.
 void _outline(List<List<bool>> g, double cx, double cy, double rx, double ry) {
   int? prevX;
   int? prevY;
@@ -29,14 +29,13 @@ void _outline(List<List<bool>> g, double cx, double cy, double rx, double ry) {
   }
 }
 
-/// Port of `led_badge.py::rx_of` (constant in this revision).
+/// Effect helper `rx_of` (constant in this revision).
 double _rxOf(double p) => 0.0;
 
-/// Port of `led_badge.py::fx_gum` — face inflates a HUGE gum bubble, the
+/// Effect helper `fx_gum` — face inflates a HUGE gum bubble, the
 /// FACE strains (shiver), the bubble SQUEEZES, then POP: rays + chunks +
 /// broken thread, 2 gags per loop. Pure math, no RNG.
 ///
-/// Reference: the `fx_gum` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxGum({required int nFrames, String? text}) {
   const int cycles = 2;
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
@@ -138,7 +137,7 @@ List<List<List<bool>>> fxGum({required int nFrames, String? text}) {
 }
 
 /// Bresenham line segment clipped to (H, W_PHYS), mirroring
-/// `led_badge.py::draw_line`.
+/// `originally `draw_line`.
 void _drawLine(List<List<bool>> grid, num x0r, num y0r, num x1r, num y1r) {
   int x0 = fxRound(x0r.toDouble());
   int y0 = fxRound(y0r.toDouble());

@@ -1,4 +1,4 @@
-/// Registry of all 68 ports of `led_badge.py`'s `fx_*` generators.
+/// Registry of all 68 effect's `fx_*` generators.
 ///
 /// Every generator mirrors its Python source signature:
 ///
@@ -10,7 +10,7 @@
 ///  * each frame is 11 rows x 44 cols of bool, row 0 = top row,
 ///  * generators are pure (no I/O, no shared mutable state between calls),
 ///  * text clamping happens at the DISPATCH layer, mirroring
-///    `led_badge.py`'s  fn(frames, text=clamp_text_for_effect(name, text))
+///    historical call shape: fn(frames, text=clamp_text_for_effect(name, text))
 ///    (see `generateFxFrames` in `lib/others/custom_fx.dart`); effects with
 ///    `text == null` fall back to their Python default text.
 ///
@@ -93,11 +93,11 @@ typedef FxGenerator = List<List<List<bool>>> Function({
   String? text,
 });
 
-/// Python's default frame budget (`led_badge.py` previews/goldens use 120;
+/// Historical default frame budget (previews/goldens use 120;
 /// hardware budget is 123 frames — `customFxMaxFrames`).
 const int defaultFxFrameCount = 120;
 
-/// id -> generator, in `led_badge.py`'s EFFECTS order.
+/// id -> generator.
 
 
 final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{

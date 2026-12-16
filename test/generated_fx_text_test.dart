@@ -43,8 +43,8 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 
 void main() {
   // All four text effects are pinned with their Python DEFAULT text
-  // (led_badge.py's `text if text else "..."` branch), 120 frames.
-  test('fx_sinescroll matches Python golden (120 frames, default text)', () {
+  // (the `text if text else "..."` fallthrough), 120 frames.
+  test('fx_sinescroll matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'sinescroll',
       fxSinescroll(nFrames: 120, text: null),
@@ -52,7 +52,7 @@ void main() {
     );
   });
 
-  test('fx_marquee matches Python golden (120 frames, default text)', () {
+  test('fx_marquee matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'marquee',
       fxMarquee(nFrames: 120, text: null),
@@ -60,7 +60,7 @@ void main() {
     );
   });
 
-  test('fx_typewriter matches Python golden (120 frames, default text)', () {
+  test('fx_typewriter matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'typewriter',
       fxTypewriter(nFrames: 120, text: null),
@@ -68,7 +68,7 @@ void main() {
     );
   });
 
-  test('fx_bounce matches Python golden (120 frames, default text)', () {
+  test('fx_bounce matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'bounce',
       fxBounce(nFrames: 120, text: null),

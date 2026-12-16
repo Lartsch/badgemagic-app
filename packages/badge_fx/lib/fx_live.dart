@@ -1,12 +1,12 @@
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
 /// The four glyphs of the (hard-coded) "LIVE" banner, one byte per column
-/// (bit 0 = top row) from `FONT_5X7` in `led_badge.py`. fx_live renders
+/// (bit 0 = top row) from the built-in `FONT_5X7`. fx_live renders
 /// this fixed string only, so the font table is ported down to exactly what
 /// it needs (no emoji/shortcode table involved).
 const Map<String, List<int>> _liveFont = <String, List<int>>{
@@ -16,7 +16,7 @@ const Map<String, List<int>> _liveFont = <String, List<int>>{
   'E': <int>[0x7F, 0x49, 0x49, 0x49, 0x41],
 };
 
-/// Port of `led_badge.py::render_pixel_text` for plain ASCII glyphs: 5x7
+/// Effect helper `render_pixel_text` for plain ASCII glyphs: 5x7
 /// font with one blank separator column between glyphs (dropped after the
 /// last one) -> (rows, cols) row-major bool bitmap, bit 0 = top row.
 List<List<bool>> _renderLiveText(String text) {
@@ -36,7 +36,7 @@ List<List<bool>> _renderLiveText(String text) {
       7, (int r) => List<bool>.generate(cols.length, (int c) => cols[c][r] == 1));
 }
 
-/// Port of `led_badge.py::fx_live` — the classic REC indicator: a filled
+/// Effect helper `fx_live` — the classic REC indicator: a filled
 /// recording dot blinking on the left (75% on / 25% off, one beat per 15
 /// frames, phase-searched so the seam never lands on an on/off flip) with
 /// a static "LIVE" banner on the right. Pure math (deterministic), no RNG.

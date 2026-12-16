@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 
 /// Batch F: oscilloscope, subwoofer, tank, twister, wavecurl, wipers —
-/// every frame of the 120-frame Python golden spritesheet, pixel for pixel.
+/// every frame of the 120-frame golden spritesheet, pixel for pixel.
 
 /// Local compare helper: reports effect id, frame, row and col of the first
 /// mismatch (expected vs actual, 1 = on) before failing.
@@ -51,7 +51,7 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
 const int _nFrames = 120;
 
 void main() {
-  test('fx_oscilloscope matches Python golden (120 frames)', () {
+  test('fx_oscilloscope matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'oscilloscope',
       fxOscilloscope(nFrames: _nFrames, text: null),
@@ -59,7 +59,7 @@ void main() {
     );
   });
 
-  test('fx_subwoofer matches Python golden (120 frames)', () {
+  test('fx_subwoofer matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'subwoofer',
       fxSubwoofer(nFrames: _nFrames, text: null),
@@ -67,7 +67,7 @@ void main() {
     );
   });
 
-  test('fx_tank matches Python golden (120 frames)', () {
+  test('fx_tank matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'tank',
       fxTank(nFrames: _nFrames, text: null),
@@ -75,7 +75,7 @@ void main() {
     );
   });
 
-  test('fx_twister matches Python golden (120 frames)', () {
+  test('fx_twister matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'twister',
       fxTwister(nFrames: _nFrames, text: null),
@@ -83,7 +83,7 @@ void main() {
     );
   });
 
-  test('fx_wavecurl matches Python golden (120 frames)', () {
+  test('fx_wavecurl matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'wavecurl',
       fxWavecurl(nFrames: _nFrames, text: null),
@@ -91,7 +91,7 @@ void main() {
     );
   });
 
-  test('fx_wipers matches Python golden (120 frames)', () {
+  test('fx_wipers matches golden fixtures (120 frames)', () {
     verifyAgainstGolden(
       'wipers',
       fxWipers(nFrames: _nFrames, text: null),

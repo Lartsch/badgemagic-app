@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Portrait canvas, mirroring led_badge.py's module constants
+// Portrait canvas, module constants defined here
 // (_PT_ROWS = 44, _PT_COLS = 11, _PT_CX = 5). Every frame is transposed
 // back into the physical (H=11, W_PHYS=44) matrix before it is returned.
 const int _ptRows = 44;
@@ -64,10 +64,9 @@ const List<double> _bodyT1 = <double>[0.60, 0.76, 0.97];
 const List<int> _bodyRow = <int>[36, 9, 32];
 const List<bool> _bodyMir = <bool>[false, true, false];
 
-/// Port of `led_badge.py::fx_diver` — [PORTRAIT] a diver holds depth while
+/// Effect helper `fx_diver` — [PORTRAIT] a diver holds depth while
 /// bubbles surface and THREE fish cruise past. Pure math, no RNG.
 ///
-/// Reference: the full `fx_diver` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxDiver({required int nFrames, String? text}) {
   const int sand = 43;
   const int cycles = 3; // CYCLES bubbles per loop
@@ -146,7 +145,7 @@ List<List<List<bool>>> fxDiver({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Port of `led_badge.py::_stars` — suspended sparkle cells that blink on a
+/// Effect helper `_stars` — suspended sparkle cells that blink on a
 /// per-star duty cycle (a cycle of 0 means permanently lit).
 void _stars(List<List<bool>> grid, double u) {
   for (final List<num> star in _safeStars) {
@@ -161,7 +160,7 @@ void _stars(List<List<bool>> grid, double u) {
   }
 }
 
-/// Port of `led_badge.py::_fish` — paint a fish sprite at (x0, y0_) with an
+/// Effect helper `_fish` — paint a fish sprite at (x0, y0_) with an
 /// optional mirror + tail kick.
 void _fishPaint(List<List<bool>> grid, double x0, int y0, List<String> sprite,
     bool mirror, int kick) {

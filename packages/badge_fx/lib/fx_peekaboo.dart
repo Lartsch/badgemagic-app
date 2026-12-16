@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -64,11 +64,10 @@ int _flashC(int nFrames) {
   return c;
 }
 
-/// Port of `led_badge.py::fx_peekaboo` — [GAG] a cute robot pops in from
+/// Effect helper `fx_peekaboo` — [GAG] a cute robot pops in from
 /// four panel edges, bobs, talks ("hi" + strobed connector) and withdraws,
 /// touring all four sides. Pure math/table driven, no RNG.
 ///
-/// Reference: the full `fx_peekaboo` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxPeekaboo({required int nFrames, String? text}) {
   const int nPeeks = 4;
   final int flashC = _flashC(nFrames);

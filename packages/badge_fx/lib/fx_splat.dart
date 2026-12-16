@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -62,11 +62,10 @@ void _outline(List<List<bool>> g, double cx, double cy, double rx, double ry) {
   }
 }
 
-/// Port of `led_badge.py::fx_splat` — a fly rattles against the corner 3 times
+/// Effect helper `fx_splat` — a fly rattles against the corner 3 times
 /// (cartoon buildup), SPLATS into an 8-ray star, then lies there with curled
 /// legs wiggling + dizzy stars.
 ///
-/// Reference: the full `fx_splat` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxSplat({required int nFrames, String? text}) {
   const int segCount = 3;
   const List<(int, int)> corners = <(int, int)>[(41, 2), (2, 2), (41, 8)];

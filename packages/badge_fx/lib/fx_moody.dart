@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -66,7 +66,7 @@ void _outline(List<List<bool>> g, double cx, double cy, double rx,
   }
 }
 
-/// Port of `led_badge.py::fx_moody` — calm portrait face cycling four
+/// Effect helper `fx_moody` — calm portrait face cycling four
 /// gentle expressions (smile / soft frown / small O / straight mouth with
 /// tongue), with mouth chatter and blinks. Pure math (deterministic), no RNG.
 List<List<List<bool>>> fxMoody({required int nFrames, String? text}) {

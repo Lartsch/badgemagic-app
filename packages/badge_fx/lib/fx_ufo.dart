@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'np_random.dart';
 
-// Landscape canvas from led_badge.py (_ROWS = 11, _COLS = 44).
+// Landscape canvas as originally specified (_ROWS = 11, _COLS = 44).
 const int _rows = 11;
 const int _cols = 44;
 
@@ -102,7 +102,7 @@ const double _ufoXEnd = 46.0;
 const int _ufoLiftRows = 2;
 const double _ufoBeamP = 0.55; // per-cell dither probability
 
-/// Port of `led_badge.py::fx_ufo` — landscape abduction gag: a saucer beams
+/// Effect helper `fx_ufo` — landscape abduction gag: a saucer beams
 /// up a grazing cow and leaves.
 ///
 /// The dithered beam uses a FRESH `np.random.default_rng(_UFO_SEED + i)` per

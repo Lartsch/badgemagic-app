@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_sinescroll` — Amiga-style vertical sine-wave
+/// Effect helper `fx_sinescroll` — Amiga-style vertical sine-wave
 /// scrolling text + emoji banner. Pure timeline math, no RNG.
 ///
 /// Reference:

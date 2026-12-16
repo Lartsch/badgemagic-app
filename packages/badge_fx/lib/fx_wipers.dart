@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Canvas, mirroring led_badge.py's module constants (_WP_ROWS = 11,
+// Canvas, module constants defined here (_WP_ROWS = 11,
 // _WP_COLS = 44).
 const int _wpRows = 11;
 const int _wpCols = 44;
@@ -120,12 +120,10 @@ List<List<int>> _wpRain(Set<int> swept) {
   return kept;
 }
 
-/// Port of `led_badge.py::fx_wipers` — the panel IS the windshield: two
+/// Effect helper `fx_wipers` — the panel IS the windshield: two
 /// blades sweep arcs over falling rain lanes, drops dying on contact.
 /// Pure math (deterministic), no RNG.
 ///
-/// Reference: `fx_wipers`, `_wp_blade`, `_wp_swept`, `_wp_mix` and
-/// `_wp_rain` in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxWipers({required int nFrames, String? text}) {
   int n = nFrames.toInt();
   if (n < 1) {

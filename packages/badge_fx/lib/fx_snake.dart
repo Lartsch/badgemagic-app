@@ -1,6 +1,6 @@
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -30,10 +30,9 @@ int _cmpCandidate(
   return (0, 0);
 }
 
-/// Port of `led_badge.py::fx_snake` — autonomous Nokia-style AI Snake
+/// Effect helper `fx_snake` — autonomous Nokia-style AI Snake
 /// hunting food pellets.
 ///
-/// Reference: the full `fx_snake` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxSnake({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(55);
   List<(int, int)> snake = <(int, int)>[

@@ -44,7 +44,7 @@ void main() {
       }
     });
 
-    test('packCustomFxHex(frames) == full-sheet pack (Python golden)', () {
+    test('packCustomFxHex(frames) == full-sheet pack (golden)', () {
       // Round-trip: packing frame-by-frame with the 4-px stride must equal
       // packing the whole sheet at once, which is the Python byte-equal path.
       final generated =

@@ -2,17 +2,16 @@ import 'dart:math' as math;
 
 import 'fx_support.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_wave` — rolling surf: a rippling swell travels
+/// Effect helper `fx_wave` — rolling surf: a rippling swell travels
 /// left to right, stipple noise lives only in the bottom rows, and the wave
 /// detonates into a breakdown fizz slightly early. Pure math (deterministic
 /// index arithmetic), no RNG.
 ///
-/// Reference: the full `fx_wave` body in `custom-animations/led_badge.py`
 /// (`NOISE = 2`).
 List<List<List<bool>>> fxWave({required int nFrames, String? text}) {
   const int noise = 2; // NOISE = 2 in the Python source

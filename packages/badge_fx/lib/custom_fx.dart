@@ -4,8 +4,8 @@ import 'pixel_text.dart';
 /// Generation + packing helpers for custom animations (custom-fx).
 ///
 /// Every effect is generated procedurally in-app by the ported
-/// `led_badge.py` generators (see `generatedFxRegistry`); nothing is
-/// decoded from bundled assets anymore. Mirroring `led_badge.py`'s
+/// local generators (see `generatedFxRegistry`); nothing is
+/// decoded from bundled assets anymore. Mirroring the original design's
 /// dispatch line
 ///
 ///     frames = fn(frames_per_effect, text=clamp_text_for_effect(name, text))
@@ -64,7 +64,7 @@ class GeneratedCustomFx {
   int get frameCount => frames.length;
 }
 
-/// The exact call `led_badge.py` makes per effect before rendering:
+/// The dispatch call every effect goes through before rendering:
 /// `fn(n_frames, text=clamp_text_for_effect(name, text))`. Top-level so it
 /// can run on a background isolate. Empty text maps to `null` — mirroring
 /// Python's `text if text else default` fallthrough — so an effect with no

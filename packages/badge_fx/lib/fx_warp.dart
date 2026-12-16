@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'fx_support.dart';
 import 'py_random.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
@@ -13,10 +13,9 @@ const int _h = 11;
 /// the dividend for ints; normalize defensively anyway).
 double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 
-/// Port of `led_badge.py::fx_warp` — hyperspace vector speed-lines with
+/// Effect helper `fx_warp` — hyperspace vector speed-lines with
 /// periodic ray phases (100% seamless).
 ///
-/// Reference: the full `fx_warp` body in `custom-animations/led_badge.py`.
 List<List<List<bool>>> fxWarp({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(101);
   // rays = [(rng.uniform(0, 2 * math.pi), rng.random(), rng.choice([1, 2, 3]))

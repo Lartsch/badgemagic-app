@@ -1,12 +1,12 @@
 import 'fx_support.dart';
 import 'pixel_text.dart';
 
-// Physical grid, mirroring led_badge.py's module constants
+// Physical grid, module constants defined here
 // (W_PHYS = 44, H = 11).
 const int _wPhys = 44;
 const int _h = 11;
 
-/// Port of `led_badge.py::fx_marquee` — smooth horizontal LED ticker with
+/// Effect helper `fx_marquee` — smooth horizontal LED ticker with
 /// animated top/bottom chase rails. Pure timeline math, no RNG.
 ///
 /// Reference:
