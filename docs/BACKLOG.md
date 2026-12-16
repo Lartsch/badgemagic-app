@@ -30,6 +30,7 @@ Last updated: 2026-12-16
 | T4 | Always-clean disconnect on failure paths | app | ✅ | verified: `finally` disconnects legacy devices on success *and* failure (T3 forces it when queue is wedged) |
 | T5 | Full root-cause of the 12:45 badge-went-silent hang | both | ⬜ | mitigated by T3; RCA needs the full event log of a reproduction (badge firmware/MTU/conn event) |
 | T6 | Scan window timeout widened 15→25 s | app | ✅ | upstream's 15 s slot caused real false-negative timeouts; btmon showed badge advertising **bursty with 3.7–15.5 s inter-burst gaps** (dense ~60–150 ms inside bursts) — a 15 s window could straddle a gap and see nothing |
+| T7 | **USB `--flash` reports 125/125 + "successfully" but badge shows nothing** | CLI | ⬜ | see below — suspect missing device reset / HID report-ID byte |
 
 ## Performance
 
@@ -77,3 +78,68 @@ Last updated: 2026-12-16
 > B3(hunt) upstream universal_ble scan-queue timeouts, L8 firmware progress
 > bar — not functionality we own or intend to pursue.
 | L1–L8 | progress smoothing regression, NG-cmd status lies, sibling-scanner timers, wrong-route pop, CLI sub leak, scan/seize mismatch, silent legacy writes, FW progress bar | ✅ all fixed |
+## T7 — USB flash: reports success, badge unchanged (investigation)
+
+**Reported** 2026-12-16 by the user, twice in a row: `./dist/led-badge fire --flash`
+prints `written 125/125 chunks` + `[+] Badge flashed successfully!` (exit 0),
+yet the badge never changes. A **short unknown animation ("maybe an error
+indicator")** appeared once right after a flash.
+
+### Facts already established (do not re-derive)
+
+| # | Observation | Source |
+|---|---|---|
+| 1 | Badge present on the bus: `0416:5020` (Winbond CH583), bus 002 | `lsusb` |
+| 2 | Interface 0, HID class, single **interrupt** OUT `EP 0x02`, 64 B, ivl 1 ms | `lsusb -v`, `usb-devices` |
+| 3 | udev rule exists and grants 0666 — access is **not** the blocker (writes would throw `LIBUSB_ERROR_ACCESS`, they don't) | `/etc/udev/rules.d/99-led-badge-44x11.rules` |
+| 4 | Every chunk verified `rc==0 && actual==64` — `writeBuffer` throws otherwise, so the host side genuinely sent it all | `native_usb.dart:294-305` |
+| 5 | VID/PID and endpoint selection match upstream's match logic | `native_usb.dart:113`, `_get_available_devices` |
+| 6 | dmesg: `hid-generic` re-binds after each flash (232680 / 232734) | `dmesg` |
+
+### Leading hypotheses (ordered by likelihood)
+
+- **H-A — device reset never issued.** Upstream `WriteLibUsb.close()` calls
+  `self.dev.reset()` *before* disposing; our `BadgeUsb.close()` does only
+  release_interface → close → exit, no `libusb_reset_device`. The badge
+  may only latch its staged buffer on that reset. Cheapest test: add a
+  reset to `close()` (guarded, best-effort) and re-flash.
+- **H-B — HID report-ID byte required on the interrupt transfer.** Upstream's
+  *hidapi* path prepends a `0x00` report-ID byte to each 65-byte packet
+  (`sendbuf = array('B', [0])`), and HID devices often expect it. We send raw
+  64 B. If the firmware shifts every payload byte by one, the header magic
+  `wang` never parses → firmware ignores the frame (plausibly the error blip).
+  Test: send 64 B with a leading `0x00` (needs endpoint max-packet check — 65 > 64,
+  so more likely a `SET_REPORT` control transfer / different framing).
+- **H-C — 100 ms inter-chunk cadence vs. device's expected pacing.** We copy
+  upstream's `time.sleep(0.1)` loop, but upstream *also* writes via
+  `endpoint.write()` per 64 B through pyusb, which for interrupt endpoints is a
+  `libusb_interrupt_transfer`. Ours uses the same; low suspicion. Keep as a
+  variant if A/B fail (try faster/`0` pacing).
+- **H-D — writing while the device is in a mode that discards input.** The
+  prize still unknown: flash a **known-good tiny payload** (the built-in
+  marquee fixture, `native_flash_reference.txt` case1) to rule out our
+  *payload* (`fire.png` 120 frames / 7920 B / only 192 B headroom) rather than
+  our transport.
+
+### Not yet ruled out / pricing
+
+- **T7.1** Confirm whether `native_usb` has **ever** been hardware-validated —
+  git log shows only `f43249f fix: Detach kernel driver before configuring`
+  + `0560120 feat: Flash badges natively over libusb`; no recorded green
+  hardware run. This may be the first-ever USB flash attempt.
+- **T7.2** Payload path (`packCustomFxHex` → `hexSegmentsToBytes`) shares
+  fixtures with BLE, which **is** hardware-proven (500/500 + plasma) — so
+  payload is *probably* fine unless mode 5 differs, see T7/D.
+- **T7.3** The short "error indicator" animation observed once — capture it
+  next time (photo) to map it to a firmware state.
+
+### Next experiment (cheapest → most invasive)
+
+1. Flash a **tiny known-good** payload (marquee) — isolates transport vs payload.
+2. Add `libusb_reset_device()` to `close()` (**H-A**) — reflash.
+3. If still dead, test **H-B** framing on a logic-analyzer/hex dump of the
+   upstream python tool's actual packets (re-fetch `lednamebadge.py`,
+   `WriteLibUsb._write` is the reference: raw 64 B, 0.1 s cadence — then
+   compare byte-exact against ours via `usbmon`").
+4. Only then suspect the badge ignores writes when connected over HCI/BLE
+   simultaneously (bluetooth off during test).
