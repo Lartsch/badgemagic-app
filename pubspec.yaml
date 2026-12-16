@@ -35,6 +35,8 @@ environment:
 dependencies:
   badge_fx:
     path: packages/badge_fx
+  led_badge_cli:
+    path: tools/led_badge_cli
   flutter:
     sdk: flutter
   shared_preferences: 2.5.6

@@ -13,12 +13,15 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:args/args.dart';
 import 'package:badge_fx/custom_fx.dart';
 import 'package:badge_fx/custom_fx_catalog.dart';
 import 'package:badge_fx/pixel_text.dart';
 import 'package:image/image.dart' as img;
+import 'package:led_badge_cli/flash_buffer.dart';
+import 'package:led_badge_cli/native_usb.dart';
 
 // Flash constants - mirrors of the Python tool (every slot shares the
 // CH582's 8 KB wallet: 66 B/frame + 64 B header, padded to 64).
@@ -122,11 +125,14 @@ Future<void> main(List<String> argv) async {
             'Flash every animation rotated 180 degrees (both axes). Flash-only: --preview and --gif always show effects as authored')
     ..addFlag('flash',
         negatable: false,
+        help: 'Flash directly to badge over USB (NATIVE: libusb, no python)')
+    ..addFlag('flash-python',
+        negatable: false,
         help:
-            'Flash directly to badge over USB (delegates to the upstream lednamebadge flasher)')
+            'Flash via the upstream python flasher instead (uses --python / --flasher)')
     ..addOption('speed', valueHelp: '1-8', help: 'Override badge playback speed (1-8)')
-    ..addOption('python', valueHelp: 'PATH', help: 'Path to the python binary used for --flash')
-    ..addOption('flasher', valueHelp: 'PATH', help: 'Path to led-badge-11x44.py')
+    ..addOption('python', valueHelp: 'PATH', help: 'Python for --flash-python (venv path), probed for pyusb')
+    ..addOption('flasher', valueHelp: 'PATH', help: 'led-badge-11x44.py location for --flash-python')
     ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help');
 
   final ArgResults a = parser.parse(argv);
@@ -168,6 +174,13 @@ Examples:
     return;
   }
 
+  final bool flashNative = a['flash'] as bool;
+  final bool flashPython = a['flash-python'] as bool;
+  if (flashNative && flashPython) {
+    fail('--flash (native) and --flash-python are mutually exclusive.');
+  }
+  final bool flashing = flashNative || flashPython;
+
   // ---- resolve effects -----------------------------------------------------
   final List<String> resolved = selected.contains('all')
       ? customFxList.map((f) => f.id).toList()
@@ -178,7 +191,7 @@ Examples:
     }
   }
   final bool playlist = a['playlist'] as bool;
-  if ((a['flash'] as bool) && !playlist && resolved.length > 8) {
+  if (flashing && !playlist && resolved.length > 8) {
     fail('Badge holds max 8 slots. Select <= 8 effects or pass --playlist to merge into 1 slot.');
   }
 
@@ -196,7 +209,7 @@ Examples:
   final int framesPerEffect;
   if (framesOpt != null) {
     framesPerEffect = framesOpt;
-    if ((a['flash'] as bool) &&
+    if (flashing &&
         framesPerEffect * resolved.length > maxFramesSingle) {
       stderr.writeln(
           '[!] ${framesPerEffect * resolved.length} total frames '
@@ -204,7 +217,7 @@ Examples:
           'exceed the $maxFramesSingle-frame / $flashLimit byte badge flash '
           'limit and the flasher will refuse to write!');
     }
-  } else if (a['flash'] as bool) {
+  } else if (flashing) {
     framesPerEffect =
         math.min(120, math.max(1, maxFramesSingle ~/ resolved.length));
     if (resolved.length > 1) {
@@ -216,7 +229,7 @@ Examples:
     framesPerEffect = 120;
   }
 
-  if ((a['flash'] as bool) && resolved.length > 1) {
+  if (flashing && resolved.length > 1) {
     final double lap = framesPerEffect / 15.0;
     stderr.writeln(
         '[!] Flashing ${resolved.length} effects is SUPPORTED but not recommended '
@@ -231,6 +244,8 @@ Examples:
   final List<List<List<bool>>> playlistFrames = [];
   final List<String> pngPaths = [];
   final List<int> flashSpeeds = [];
+  final List<Uint8List> slotPayloads = [];
+  final List<int> slotFrames = [];
   int playlistPortraitCount = 0;
 
   for (final name in resolved) {
@@ -253,11 +268,13 @@ Examples:
       }
       pngPaths.add(path);
       flashSpeeds.add(speed ?? fx.defaultSpeed);
+      slotPayloads.add(hexSegmentsToBytes(packCustomFxHex(frames)));
+      slotFrames.add(frames.length);
     }
   }
 
   if (playlist) {
-    if (!(a['flash'] as bool) && playlistFrames.length > maxFramesSingle) {
+    if (!flashing && playlistFrames.length > maxFramesSingle) {
       stderr.writeln('[!] playlist holds ${playlistFrames.length} frames '
           '(${playlistFrames.length * bytesPerFrame} B payload) - over the '
           '$flashLimit byte badge flash budget. Re-run with --flash to auto-budget, or pass --frames N.');
@@ -287,13 +304,62 @@ Examples:
     flashSpeeds
       ..clear()
       ..add(speed ?? 8);
+    slotPayloads
+      ..clear()
+      ..add(hexSegmentsToBytes(packCustomFxHex(playlistFrames)));
+    slotFrames
+      ..clear()
+      ..add(playlistFrames.length);
   }
 
-  if (a['flash'] as bool) {
+  if (flashNative) {
+    try {
+      await flashNativeBadge(slotPayloads, flashSpeeds, slotFrames);
+    } on BadgeUsbException catch (e) {
+      stderr.writeln('[!] ${e.message}');
+      exit(1);
+    }
+  } else if (flashPython) {
     flashToBadge(pngPaths, flashSpeeds,
         python: resolveFlashPython(explicit: a['python'] as String?),
         flasher: (a['flasher'] as String?) ?? defaultFlasher());
   }
+}
+
+/// Native flash: protocol buffer over libusb (see lib/flash_buffer.dart
+/// and lib/native_usb.dart - byte-parity with lednamebadge.py).
+Future<void> flashNativeBadge(List<Uint8List> payloads, List<int> speeds,
+    List<int> frameCounts) async {
+  final int totalFrames = frameCounts.fold<int>(0, (a, b) => a + b);
+  final int payloadBytes = payloads.fold<int>(0, (a, b) => a + b.length);
+  final int padded = ((64 + payloadBytes + 63) ~/ 64) * 64;
+  print('[*] Flash payload: $totalFrames frames x $bytesPerFrame B = '
+      '${totalFrames * bytesPerFrame} B + $flashHeaderBytes B header -> '
+      '$padded B of $flashLimit B (${flashLimit - padded} B headroom)');
+  if (padded > flashLimit) {
+    stderr.writeln('[!] Payload is ${padded - flashLimit} bytes over the 8 KB '
+        'flash budget - refusing to write. Re-run with --flash '
+        '(auto-budgeting) or fewer/shorter slots.');
+    exit(1);
+  }
+  final Uint8List buf = buildFlashBuffer(
+      slotPayloads: payloads,
+      speeds: speeds,
+      modes: List<int>.filled(payloads.length, 5),
+      date: DateTime.now());
+  print('[*] Flashing ${payloads.length} slot(s) via USB (native libusb)...');
+  final BadgeUsb usb = BadgeUsb.open();
+  try {
+    usb.writeBuffer(buf, onProgress: (sent, total) {
+      if (sent % 16 == 0 || sent == total) {
+        stdout.write('\r[*] written $sent/$total chunks ');
+      }
+    });
+    stdout.writeln('');
+  } finally {
+    usb.close();
+  }
+  print('[+] Badge flashed successfully!');
 }
 
 // =============================================================================

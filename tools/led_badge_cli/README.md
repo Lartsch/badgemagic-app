@@ -15,8 +15,8 @@ Flutter app. Edit an animation there and both consumers pick it up.
 dart compile exe tools/led_badge_cli/bin/led_badge.dart -o dist/led-badge
 ```
 
-No Dart SDK (and no Python, outside `--flash`) is needed on the target
-machine. Development runs use `dart run tools/led_badge_cli/bin/led_badge.dart`.
+No Dart SDK (and no Python at all with native `--flash`) is needed on
+the target machine. Development runs use `dart run tools/led_badge_cli/bin/led_badge.dart`.
 
 ## Usage (python CLI parity)
 
@@ -27,13 +27,29 @@ led-badge flythrough fire --preview              # in-terminal LED simulator
 led-badge marquee -t '38C3 🚀' --gif             # + scaled GIF export
 led-badge plasma --outdir out_badge              # spritesheet PNG(s), 48px stride
 led-badge moon palm --playlist --frames 10       # one merged slot
-led-badge twister -t 'HI' --flash --speed 6      # PNG in, upstream flasher out
+led-badge twister -t 'HI' --flash --speed 6      # NATIVE libusb flash
+led-badge twister --flash-python                 # legacy: python flasher
+led-badge twister --flash-python \
+  --python $HOME/venvs/badge/bin/python          # ...with a custom venv
 ```
 
 Preview keys: `SPACE` pause · `n`/`b` step · `q` next effect · `Ctrl+C` quit.
-Flash delegation looks for `led-name-badge-ls32/led-badge-11x44.py` next to
-the repo (or `$LED_BADGE_FLASHER`); python at `custom-animations/venv/bin/python`
-(or `$LED_BADGE_PYTHON`). Both overridable via `--flasher` / `--python`.
+
+## Flashing
+
+`--flash` is **native**: the protocol buffer (64-byte "wang" header + the
+same bytes `lednamebadge.py` produces - pinned by byte-parity tests in
+`test/native_flash_test.dart`) is pushed over **libusb-1.0** in 64-byte
+chunks, 100 ms apart - the exact cadence of the upstream flasher.
+Linux needs `libusb-1.0.so.0` (`libusb-1.0-0`) plus USB permissions
+for your user (udev/`plugdev`, or root).
+
+`--flash-python` keeps the upstream flasher as an *option*: it looks for
+`led-name-badge-ls32/led-badge-11x44.py` next to the repo (or
+`$LED_BADGE_FLASHER`) and a python with `pyusb` - probing
+`custom-animations/venv`, `venv`, `python3`
+(or `$LED_BADGE_PYTHON`, or your own `--python`). Use `--python` to point
+at any venv.
 
 ## Verification
 
