@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/fx_fireworks.dart';
-import 'package:badgemagic/badge_animation/generated/fx_fireworks_portrait.dart';
-import 'package:badgemagic/badge_animation/generated/fx_fishing.dart';
-import 'package:badgemagic/badge_animation/generated/fx_flythrough.dart';
-import 'package:badgemagic/badge_animation/generated/fx_flythrough2.dart';
-import 'package:badgemagic/badge_animation/generated/fx_gum.dart';
-import 'package:badgemagic/badge_animation/generated/fx_heart_balloons.dart';
-import 'package:badgemagic/badge_animation/generated/fx_invaders.dart';
+import 'package:badge_fx/fx_fireworks.dart';
+import 'package:badge_fx/fx_fireworks_portrait.dart';
+import 'package:badge_fx/fx_fishing.dart';
+import 'package:badge_fx/fx_flythrough.dart';
+import 'package:badge_fx/fx_flythrough2.dart';
+import 'package:badge_fx/fx_gum.dart';
+import 'package:badge_fx/fx_heart_balloons.dart';
+import 'package:badge_fx/fx_invaders.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 

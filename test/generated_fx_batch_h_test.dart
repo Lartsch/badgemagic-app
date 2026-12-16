@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/fx_beam.dart';
-import 'package:badgemagic/badge_animation/generated/fx_life.dart';
-import 'package:badgemagic/badge_animation/generated/fx_rocket.dart';
-import 'package:badgemagic/badge_animation/generated/fx_ufo.dart';
+import 'package:badge_fx/fx_beam.dart';
+import 'package:badge_fx/fx_life.dart';
+import 'package:badge_fx/fx_rocket.dart';
+import 'package:badge_fx/fx_ufo.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/spritesheet_decoder.dart';

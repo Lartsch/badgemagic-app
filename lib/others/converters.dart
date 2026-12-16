@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:badge_fx/custom_fx.dart' as badge_fx;
 import 'dart:ui' as ui;
 
 import 'package:badgemagic/others/byte_array_utils.dart';
@@ -464,89 +465,8 @@ class Converters {
     return padHexString(inverted);
   }
 
-  static List<String> convertBitmapToLEDHex(List<List<int>> image, bool trim) {
-    int height = image.length;
-    int width = image.isNotEmpty ? image[0].length : 0;
-
-    int finalSum = 0;
-
-    for (int j = 0; j < width; j++) {
-      int sum = 0;
-      for (int i = 0; i < height; i++) {
-        sum += image[i][j];
-      }
-      if (sum == 0 && trim) {
-        for (int i = 0; i < height; i++) {
-          image[i][j] = -1;
-        }
-      } else {
-        finalSum += j;
-        break;
-      }
-    }
-
-    for (int j = width - 1; j >= 0; j--) {
-      int sum = 0;
-      for (int i = 0; i < height; i++) {
-        sum += image[i][j];
-      }
-      if (sum == 0 && trim) {
-        for (int i = 0; i < height; i++) {
-          image[i][j] = -1;
-        }
-      } else {
-        finalSum += (height - j - 1);
-        break;
-      }
-    }
-
-    int diff = 0;
-    if ((height - finalSum) % 8 > 0) {
-      diff = 8 - (height - finalSum) % 8;
-    }
-
-    int rOff = (diff / 2).floor();
-    int lOff = (diff / 2).ceil();
-
-    List<List<int>> list =
-        List.generate(height, (i) => List.filled(width + rOff + lOff, 0));
-
-    for (int i = 0; i < height; i++) {
-      int k = 0;
-      for (int j = 0; j < rOff; j++) {
-        list[i][k++] = 0;
-      }
-      for (int j = 0; j < width; j++) {
-        if (image[i][j] != -1) {
-          list[i][k++] = image[i][j];
-        }
-      }
-      for (int j = 0; j < lOff; j++) {
-        list[i][k++] = 0;
-      }
-    }
-
-    List<String> allHexs = [];
-    for (int i = 0; i < list[0].length ~/ 8; i++) {
-      StringBuffer lineHex = StringBuffer();
-
-      for (int k = 0; k < height; k++) {
-        StringBuffer stBuilder = StringBuffer();
-
-        for (int j = i * 8; j < i * 8 + 8; j++) {
-          stBuilder.write(list[k][j]);
-        }
-
-        String hex = int.parse(stBuilder.toString(), radix: 2)
-            .toRadixString(16)
-            .padLeft(2, '0');
-        lineHex.write(hex);
-      }
-
-      allHexs.add(lineHex.toString());
-    }
-    return allHexs;
-  }
+  static List<String> convertBitmapToLEDHex(List<List<int>> image,
+      bool trim) => badge_fx.convertBitmapToLEDHex(image, trim);
 
   static String invertHex(String hex) {
     StringBuffer invertedHex = StringBuffer();

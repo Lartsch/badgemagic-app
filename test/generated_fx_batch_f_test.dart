@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/fx_oscilloscope.dart';
-import 'package:badgemagic/badge_animation/generated/fx_subwoofer.dart';
-import 'package:badgemagic/badge_animation/generated/fx_tank.dart';
-import 'package:badgemagic/badge_animation/generated/fx_twister.dart';
-import 'package:badgemagic/badge_animation/generated/fx_wavecurl.dart';
-import 'package:badgemagic/badge_animation/generated/fx_wipers.dart';
+import 'package:badge_fx/fx_oscilloscope.dart';
+import 'package:badge_fx/fx_subwoofer.dart';
+import 'package:badge_fx/fx_tank.dart';
+import 'package:badge_fx/fx_twister.dart';
+import 'package:badge_fx/fx_wavecurl.dart';
+import 'package:badge_fx/fx_wipers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 

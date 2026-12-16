@@ -1,4 +1,4 @@
-import 'package:badgemagic/badge_animation/custom/custom_fx_catalog.dart';
+import 'package:badge_fx/custom_fx_catalog.dart';
 import 'package:badgemagic/view/widgets/custom_fx_tab.dart';
 import 'package:badgemagic/view/widgets/home_screen_tabs.dart';
 import 'package:badgemagic/view/widgets/speed_dial.dart';

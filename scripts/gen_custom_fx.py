@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CA = ROOT / "custom-animations"
 SPRITES_DIR = ROOT / "test" / "fixtures" / "sprites"
-CATALOG = ROOT / "lib" / "badge_animation" / "custom" / "custom_fx_catalog.dart"
+CATALOG = ROOT / "packages" / "badge_fx" / "lib" / "custom_fx_catalog.dart"
 FIXTURES = ROOT / "test" / "fixtures"
 
 # Text-capable effects (sanity guard: their fx_* ports must carry the

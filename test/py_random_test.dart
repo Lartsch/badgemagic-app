@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/py_random.dart';
+import 'package:badge_fx/py_random.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Validates [PyRandom] against reference sequences dumped from the real

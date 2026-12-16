@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/np_random.dart';
+import 'package:badge_fx/np_random.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Validates [Pcg64] and [NpRandomState] against reference sequences dumped

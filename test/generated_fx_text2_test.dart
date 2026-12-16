@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/fx_glitch.dart';
-import 'package:badgemagic/badge_animation/generated/fx_sparkle.dart';
-import 'package:badgemagic/badge_animation/generated/fx_splitflap.dart';
+import 'package:badge_fx/fx_glitch.dart';
+import 'package:badge_fx/fx_sparkle.dart';
+import 'package:badge_fx/fx_splitflap.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 

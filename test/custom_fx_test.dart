@@ -1,8 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:badgemagic/badge_animation/custom/custom_fx_catalog.dart';
-import 'package:badgemagic/badge_animation/generated/generated_fx.dart';
+import 'package:badge_fx/generated_fx.dart';
 import 'package:badgemagic/others/custom_fx.dart';
 import 'package:flutter_test/flutter_test.dart';
 

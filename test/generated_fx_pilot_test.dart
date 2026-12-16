@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:badgemagic/badge_animation/generated/fx_heartbeat.dart';
-import 'package:badgemagic/badge_animation/generated/fx_plasma.dart';
-import 'package:badgemagic/badge_animation/generated/fx_tunnel.dart';
-import 'package:badgemagic/badge_animation/generated/fx_wave.dart';
+import 'package:badge_fx/fx_heartbeat.dart';
+import 'package:badge_fx/fx_plasma.dart';
+import 'package:badge_fx/fx_tunnel.dart';
+import 'package:badge_fx/fx_wave.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 

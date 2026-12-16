@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:badgemagic/badge_animation/generated/fx_bounce.dart';
-import 'package:badgemagic/badge_animation/generated/fx_marquee.dart';
-import 'package:badgemagic/badge_animation/generated/fx_sinescroll.dart';
-import 'package:badgemagic/badge_animation/generated/fx_typewriter.dart';
+import 'package:badge_fx/fx_bounce.dart';
+import 'package:badge_fx/fx_marquee.dart';
+import 'package:badge_fx/fx_sinescroll.dart';
+import 'package:badge_fx/fx_typewriter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
 

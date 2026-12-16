@@ -1,4 +1,4 @@
-import 'package:badgemagic/badge_animation/custom/custom_fx_catalog.dart';
+import 'package:badge_fx/custom_fx_catalog.dart';
 import 'package:badgemagic/constants.dart';
 import 'package:badgemagic/others/localization_service.dart';
 import 'package:badgemagic/providers/animation_badge_provider.dart';

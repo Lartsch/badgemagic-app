@@ -1,4 +1,4 @@
-import 'package:badgemagic/badge_animation/generated/pixel_text.dart';
+import 'package:badge_fx/pixel_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Render the rows of [s] as a printable bitmap — eases debugging of a
