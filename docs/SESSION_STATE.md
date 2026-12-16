@@ -56,7 +56,7 @@ fireworks 3 · wavecurl 2 · rocket 3 · fishing 2.
 |---|---|---|---|---|
 | snake | 2 cells/frame + growth +3/pellet; seam redesigned as cause-and-effect story (sprint to edge -> 10f explosion on impact -> food-only -> spawn hold = frame-0 state, verified 1px seam); pathing: turn bias + squeeze penalty (anti double-line/blob), length cap stays 22; NO randomness — fixed seed is intentional for golden tests (user confirmed OK) | ✅ 5b37b5d6 | ✅ shown | ✅ "looks good" |
 | diver | water glitter reduced: 12 stars (9 blinkers) -> 7 (4 blinkers), statics kept; twinkle rate −56%, density 7.5 -> 5.0 cells/frame | ✅ 6ccdb49b | ✅ shown | ✅ "perfect. done." |
-| **lavalamp (NEW)** | portrait lava lamp: two wave-phase-offset pools (1 cycle/loop), 3 staggered smoothstep blobs (emerge/sway/stretch/merge), metal crown+plinth, pure math no RNG. Registered: fx_lavalamp.dart + catalog + generatedFxRegistry + batch_c | ✅ (initial) | ✅ shown | ⬜ **awaiting first verdict** |
+| **lavalamp (NEW)** | portrait lava lamp: two wave-phase-offset pools (1 cycle/loop), 3 staggered smoothstep blobs (emerge/sway/stretch/merge), metal crown+plinth → **v2** display-is-the-lamp (fixtures removed, 4 blobs/2 speeds, failed-climb bounce) → **v3** natural motion (surge/asymmetric wander/enveloped wobble, shallow ceiling) → detail trials #1..#5 all kept after an interaction audit (#5 crest window reconciled vs #2 neck; quiver boosted 0.7→1.5 rows @3Hz). Registered: fx_lavalamp.dart + catalog + generatedFxRegistry + batch_c | ✅ (final) | ✅ device rounds | ✅ "its fine. keep." (all 5 details kept) |
 
 ## Test/analyzer status: ALL GREEN ✅
 - `flutter test` = **201/201** (every golden blessed at its approved speed).
