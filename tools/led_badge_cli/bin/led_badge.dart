@@ -37,13 +37,38 @@ String? firstExisting(List<String?> candidates) {
   return null;
 }
 
-String defaultPython() =>
-    firstExisting([
-      Platform.environment['LED_BADGE_PYTHON'],
-      'custom-animations/venv/bin/python',
-      'venv/bin/python',
-    ]) ??
-    'python3';
+/// Picks the python interpreter for --flash by PROBING for the flash
+/// dependency (`pyusb`) rather than only checking paths: the historical
+/// home of pyusb is the generator's venv (custom-animations/venv), which
+/// may disappear once the Python generator is retired - so every
+/// candidate gets a real capability check before we fall back.
+String resolveFlashPython({String? explicit}) {
+  if (explicit != null) return explicit; // --python: trust the user
+  final List<String> candidates = [
+    if (Platform.environment['LED_BADGE_PYTHON'] != null)
+      Platform.environment['LED_BADGE_PYTHON']!,
+    'custom-animations/venv/bin/python',
+    'venv/bin/python',
+    'python3',
+  ];
+  for (final py in candidates) {
+    final bool flasher;
+    try {
+      final ProcessResult r = Process.runSync(
+          py, ['-c', 'import usb.core'], runInShell: false);
+      flasher = r.exitCode == 0;
+    } on ProcessException {
+      continue; // interpreter not found
+    }
+    if (flasher) return py;
+  }
+  // Nothing can import pyusb: explain instead of dying on a traceback.
+  stderr.writeln('[!] No python with the flash dependency (pyusb) found.');
+  stderr.writeln('    Tried: ${candidates.join(", ")}');
+  stderr.writeln('    Fix either: pip install pyusb into one of them,');
+  stderr.writeln('    keep the generator venv, or pass --python / set \$LED_BADGE_PYTHON.');
+  exit(1);
+}
 
 String defaultFlasher() =>
     firstExisting([
@@ -266,7 +291,7 @@ Examples:
 
   if (a['flash'] as bool) {
     flashToBadge(pngPaths, flashSpeeds,
-        python: (a['python'] as String?) ?? defaultPython(),
+        python: resolveFlashPython(explicit: a['python'] as String?),
         flasher: (a['flasher'] as String?) ?? defaultFlasher());
   }
 }
@@ -441,7 +466,6 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
       portrait ? ' · portrait, hold badge vertically' : '';
   print('\n=== [$name] (${frames.length} frames @ $fps FPS$orientation) — $hint ===');
   stdout.write(_hideCursor + '\n' * boxHeight);
-  stdout.flush();
 
   void draw(int idx) {
     final String pauseTag = paused ? '  [PAUSED]' : '';
@@ -473,7 +497,11 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
     }
     lines.add(border);
     stdout.write('${lines.join("\n")}\n');
-    stdout.flush();
+    // NOTE: deliberately NO flush() here (nor anywhere in the frame loop):
+    // IOSink.write() forwards to the TTY immediately, while flush() binds
+    // the sink until its future completes - any write racing that window
+    // throws "StreamSink is bound to a stream" (the original preview
+    // crash). Flush only when nothing else will ever write again.
   }
 
   final int frameMs = math.max(1, 1000 ~/ fps);
@@ -527,7 +555,11 @@ Future<void> preview(String name, List<List<List<bool>>> frames,
     await sigint.cancel();
     await keys?.close();
     stdout.write('$_reset$_showCursor');
-    stdout.flush();
+    try {
+      await stdout.flush();
+    } on StateError {
+      // sink already bound/closed - the reset bytes were still forwarded
+    }
   }
 }
 
