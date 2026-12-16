@@ -140,6 +140,6 @@ indicator")** appeared once right after a flash.
 3. If still dead, test **H-B** framing on a logic-analyzer/hex dump of the
    upstream python tool's actual packets (re-fetch `lednamebadge.py`,
    `WriteLibUsb._write` is the reference: raw 64 B, 0.1 s cadence — then
-   compare byte-exact against ours via `usbmon`").
+   compare byte-exact against ours via `usbmon`.
 4. Only then suspect the badge ignores writes when connected over HCI/BLE
    simultaneously (bluetooth off during test).
