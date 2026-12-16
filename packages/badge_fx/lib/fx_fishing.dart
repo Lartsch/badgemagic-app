@@ -15,6 +15,9 @@ const double _fshSwim0 = 0.16; // fish swims in
 const double _fshSwim1 = 0.26;
 const double _fshBiteAt = 0.30; // single 3-frame bite
 const int _fshBiteLen = 3;
+// Speed multiplier: all narrative time is u (wrapped % 1.0) so the four
+// beats replay k times per loop. The bite is u-space too - see _fshBaitY.
+const int _fshSpeedMult = 4;
 const int _fshBiteDrop = 2;
 const double _fshReel0 = 0.40; // HOOKED: reel the line up
 const double _fshReel1 = 0.68;
@@ -98,7 +101,7 @@ int _fshMax1(int n) => n < 1 ? 1 : n;
 /// Pendulum x-offset of the bait.
 int _fshBaitDx(int f, int n) {
   final int nn = _fshMax1(n);
-  final double u = f / nn;
+  final double u = (f * _fshSpeedMult / nn) % 1.0;
   return fxRound(_fshBaitAmp *
       math.cos(2.0 * math.pi * _fshBaitCyc * u + _fshBaitPhase));
 }
@@ -107,12 +110,15 @@ int _fshBaitDx(int f, int n) {
 /// off-canvas, let back down.
 int _fshBaitY(int f, int n) {
   final int nn = _fshMax1(n);
-  final double u = f / nn;
+  final double u = (f * _fshSpeedMult / nn) % 1.0;
   if (u < _fshReel0) {
     // beats 1 + 2: quiet / bite
     int y = _fshBaitY0;
-    final int i = fxRound(_fshBiteAt * nn);
-    if (f >= i && f < i + _fshBiteLen) {
+    // u-space bite (u wraps, so it fires once per cycle). Floor the width
+    // to 2 real frames: at k>1 the original 3/nn window is finer than the
+    // sample spacing and the dip would fall between frames - invisible.
+    final double biteW = math.max(_fshBiteLen / nn, 2 * _fshSpeedMult / nn);
+    if (u >= _fshBiteAt && u < _fshBiteAt + biteW) {
       y += _fshBiteDrop;
     }
     return y;
@@ -137,7 +143,7 @@ int _fshBaitY(int f, int n) {
 /// Fish top row: flat beside the bait while free, hung under the hook
 /// once reeled (SAME row at u = 0.40 -> no discontinuity).
 int _fshFishTop(int f, int n) {
-  if (f / _fshMax1(n) < _fshReel0) {
+  if ((f * _fshSpeedMult / _fshMax1(n)) % 1.0 < _fshReel0) {
     return _fshFishOffY;
   }
   return _fshBaitY(f, n) + _fshDangle;
@@ -146,7 +152,7 @@ int _fshFishTop(int f, int n) {
 /// Top-left column of the fish, or null outside its own window.
 double? _fshFishX(int f, int n) {
   final int nn = _fshMax1(n);
-  final double u = f / nn;
+  final double u = (f * _fshSpeedMult / nn) % 1.0;
   if (!(u >= _fshFishWin0 && u < _fshFishWin1)) {
     return null;
   }
@@ -193,7 +199,7 @@ List<List<List<bool>>> fxFishing({required int nFrames, String? text}) {
   final int n = _fshMax1(nFrames);
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < n; f++) {
-    final double u = f / n;
+    final double u = (f * _fshSpeedMult / n) % 1.0;
 
     // --- deep water backdrop: static sand + gravel + coral + swaying weeds
     final List<List<bool>> grid = List<List<bool>>.generate(

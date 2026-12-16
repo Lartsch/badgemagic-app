@@ -75,10 +75,14 @@ List<List<List<bool>>> fxEqualizer({required int nFrames, String? text}) {
   for (int f = 0; f < nFrames * 2; f++) {
     final List<List<bool>> grid =
         List.generate(_h, (_) => List<bool>.filled(_wPhys, false));
-    final int beatIdx = (f ~/ bp) % nBeats;
-    final int phase = f % bp;
+    const int speedMult = 4;
+    // narrative-time = f*k; bp*nBeats == nFrames so the loop still closes
+    // on a whole beat, and attack/hat keep their duty fraction.
+    final int bf = f * speedMult;
+    final int beatIdx = (bf ~/ bp) % nBeats;
+    final int phase = bf % bp;
     final double gain = 0.55 +
-        0.45 * (0.5 + 0.5 * math.sin(2 * math.pi * 2 * f / nFrames));
+        0.45 * (0.5 + 0.5 * math.sin(2 * math.pi * 2 * bf / nFrames));
     final List<double> tgt = targets[beatIdx];
     for (int b = 0; b < bands; b++) {
       double h = heights[b];

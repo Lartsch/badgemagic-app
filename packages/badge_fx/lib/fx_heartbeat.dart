@@ -35,8 +35,12 @@ List<List<List<bool>>> fxHeartbeat({required int nFrames, String? text}) {
     final List<List<bool>> grid = List.generate(
         _h, (_) => List<bool>.filled(_wPhys, false));
     // int((f / n_frames) * W_PHYS * 2) % W_PHYS
+    // speed: t = f*k; (W*2)*k is an integer -> sweepX still lands on 0 at f=n.
+    // 1x -> 4x, user picked the midpoint: 2.5. Seam holds: 88*k must be a
+    // multiple of 44 -> 2k integer -> k multiple of 0.5 (2.5 ok, 4 ok).
+    const double speedMult = 2.5;
     final int sweepX =
-        ((f / nFrames) * _wPhys * 2).toInt() % _wPhys;
+        ((f * speedMult / nFrames) * _wPhys * 2).toInt() % _wPhys;
 
     int? prevY;
     for (int x = 0; x < _wPhys; x++) {

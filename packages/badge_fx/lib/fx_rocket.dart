@@ -118,8 +118,12 @@ List<List<List<bool>>> fxRocket({required int nFrames, String? text}) {
   }
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
+  const int speedMult = 4;
   for (int f = 0; f < nFrames; f++) {
-    final double u = f / math.max(1, nFrames);
+    // narrative %1: every staged window (ignite/lift/exit) lives in u<1,
+    // so replaying the launch per cycle is what "faster" means here -
+    // plain f*k/n would blank the sky for the remaining 3/4 of the loop.
+    final double u = (f * speedMult / math.max(1, nFrames)) % 1.0;
     final List<List<bool>> grid = List<List<bool>>.generate(
         _pRows, (_) => List<bool>.filled(_pCols, false));
 

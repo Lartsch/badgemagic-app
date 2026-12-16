@@ -14,12 +14,13 @@ const int _h = 11;
 List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
   final List<List<List<bool>>> fr = <List<List<bool>>>[];
   final int n = nFrames;
+  const int speedMult = 4;
   for (int f = 0; f < n; f++) {
-    final double t = 2 * math.pi * f / n;
-    // int(round((f / n) * 12)) — moving stipple light.
-    final int stiff = fxRound((f / n) * 12);
-    // phase = (2 * f / n) % 1.0 — 2 break cycles per loop.
-    final double phase = (2 * f / n) % 1.0;
+    final double t = 2 * math.pi * f * speedMult / n;
+    // int(round((f / n) * 12)) — moving stipple light. 12*k stays integer.
+    final int stiff = fxRound((f * speedMult / n) * 12);
+    // phase = (2f/n)%1.0 — 2 break cycles per loop (2k at speed > 1).
+    final double phase = (2 * f * speedMult / n) % 1.0;
     final List<List<bool>> g =
         List.generate(_h, (_) => List<bool>.filled(_wPhys, false));
     final double xc = -8 + (_wPhys + 16) * phase; // break travels L->R
@@ -66,10 +67,10 @@ List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
       for (final int k in const <int>[2, 4, 6, 8]) {
         final int x2 = (xc + 5 + k).toInt();
         if (x2 >= 0 && x2 < _wPhys && ly - 1 < _h) {
-          if ((f ~/ 2 + k) % 2 == 0) {
+          if ((f * speedMult ~/ 2 + k) % 2 == 0) {
             g[math.max(0, ly - 1)][x2] = true;
           }
-          if ((f ~/ 3 + k) % 2 == 1 && ly - 2 >= 0) {
+          if ((f * speedMult ~/ 3 + k) % 2 == 1 && ly - 2 >= 0) {
             g[ly - 2][x2] = true;
           }
         }

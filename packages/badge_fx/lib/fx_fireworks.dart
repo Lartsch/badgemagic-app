@@ -15,16 +15,33 @@ const List<(double, double, double, double, int)> _shells =
   (0.66, 21.5, 21.5, 2.2, 12),
 ];
 
-/// Each shell's lifetime as a fraction of the loop (0.20 = cooldown).
-const double _activeSpan = 0.54;
+/// Each shell's lifetime as a fraction of the loop.
+/// 4x detail floors (cycle = 120/4 = 30 frames): the ignition flash must
+/// hold ≥5 frames and the ascent ≥6, or the reason the burst exists is
+/// decimated away (measured: at the old 0.54/0.35 gates the flash held
+/// 1.1 frames - invisible). All three budgets sum to 0.72, leaving idle = 0.28.
+const double _activeSpan = 0.72;
+
+/// End of the ascent / start of the ignition flash (s-space, unchanged):
+/// 0.28 * 0.72 * 30 = 6.0 frames of eased climb.
+const double _ascentEnd = 0.28;
+
+/// End of the ignition flash (s-space, widened 0.35 -> 0.512):
+/// (0.512 - 0.28) * 0.72 * 30 = 4.9 frames of bright plus-sign, which then
+/// bloom from 0.512 -> 1.0 over (1 - 0.512) * 0.72 * 30 = 10.6 frames.
+const double _flashEnd = 0.512;
 
 /// Effect helper `fx_fireworks` — staggered rockets shooting up with
 /// tails & blooming into radial starbursts. Pure math, no RNG.
 ///
 List<List<List<bool>>> fxFireworks({required int nFrames, String? text}) {
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
+  // 3/4 of the 4x starting point (user pick). Integer laps keep the seam
+  // exact (u = 3.0 at f=nFrames); the 4x-staged floors below only GAIN
+  // headroom here: 40-frame cycle instead of 30.
+  const int speedMult = 3;
   for (int f = 0; f < nFrames; f++) {
-    final double u = f / nFrames;
+    final double u = f * speedMult / nFrames; // age = (u-spawn)%1.0 wraps
     final List<List<bool>> grid =
         List<List<bool>>.generate(_h, (_) => List<bool>.filled(_wPhys, false));
 
@@ -39,9 +56,9 @@ List<List<List<bool>>> fxFireworks({required int nFrames, String? text}) {
       // s: 0.0 -> 1.0 across this shell's lifetime
       final double s = age / _activeSpan;
 
-      if (s < 0.28) {
+      if (s < _ascentEnd) {
         // Stage 1: Rocket ascending with 2-pixel spark trail
-        final double lp = s / 0.28;
+        final double lp = s / _ascentEnd;
         final double ease = 1.0 - (1.0 - lp) * (1.0 - lp);
         final double rx = lx + (bx - lx) * lp;
         // Python: ry = (H - 1) + (by - (H - 1)) * ease
@@ -58,7 +75,7 @@ List<List<List<bool>>> fxFireworks({required int nFrames, String? text}) {
             grid[ty][tx] = true;
           }
         }
-      } else if (s < 0.35) {
+      } else if (s < _flashEnd) {
         // Stage 2: Crisp ignition flash at burst apex
         final int ix = fxRound(bx);
         final int iy = fxRound(by);
@@ -71,7 +88,7 @@ List<List<List<bool>>> fxFireworks({required int nFrames, String? text}) {
       } else {
         // Stage 3: Symmetrical radial starburst expanding & drooping under
         // gravity
-        final double bp = (s - 0.35) / 0.65;
+        final double bp = (s - _flashEnd) / (1.0 - _flashEnd);
         final double rad = 1.2 + bp * 7.8;
         final double droop = 1.9 * (bp * bp);
         for (int k = 0; k < nSpokes; k++) {

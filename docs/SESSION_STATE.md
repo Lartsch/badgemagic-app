@@ -40,7 +40,7 @@ frame floors + duty cycle > phase spacing.
 | heartbeat | 2.5 | fx_heartbeat.dart |? AUDIT RUNNING | ⬜ | ✅ shows | 👍 speed only |
 | equalizer | 4 | fx_equalizer.dart |? AUDIT RUNNING | ⬜ | ✅ shows | 👍 speed only |
 | raindrops | 2 | fx_raindrops.dart |✅ causal + floors 0.145/0.125 | ✅ (1b1452...) | ✅ | ✅ "looks good now" |
-| fireworks | 4 | fx_fireworks.dart |✅ _activeSpan .72, _ascentEnd .28, _flashEnd .512 | ✅ (052d77...) | ⬜ flashed, awaiting | ⬜ |
+| fireworks | 3 | fx_fireworks.dart |✅ _activeSpan .72, _ascentEnd .28, _flashEnd .512 (floors sized at 4x, re-measured at 3x: ascent 8-9f, flash 5-7f) | ✅ (dce46d26) | ⬜ re-flash at 3x pending | "slow to about 3/4" = applied 3x, unverified |
 | wavecurl | 4 | fx_wavecurl.dart |? AUDIT RUNNING | ⬜ | ⬜ not yet in queue | ⬜ |
 | rocket | 4 | fx_rocket.dart |❌ KNOWN: ignite only 3.0f @4x (12.0@1x) | ⬜ | ⬜ | ⬜ |
 | fishing | _fshSpeedMult=4 | fx_fishing.dart |✅ bite floored to 2f (u-space) — needs VERIFY | ⬜ | ⬜ | ⬜ |
@@ -70,7 +70,7 @@ re-check after fix):
 - ✅ raindrops (2× + causal fix) — approved "looks good now"
 - ✅ heartbeat (2.5×) — speed approved; DETAIL still pending audit result
 - ✅ equalizer (4×) — speed approved; DETAIL still pending audit result
-- ⬜ fireworks (4×, flashed) — awaiting first verdict
+- ⬜ fireworks (3×) — slowed per user, flashed, awaiting verdict
 - ⬜ wavecurl (4×)
 - ⬜ rocket (4×) — must be FIXED first (ignite only 3.0f@4x), then shown
 - ⬜ fishing (_fshSpeedMult=4)

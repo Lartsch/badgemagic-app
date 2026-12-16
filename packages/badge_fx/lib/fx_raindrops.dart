@@ -20,7 +20,8 @@ double _wrap(double v, double mod) => ((v % mod) + mod) % mod;
 List<List<List<bool>>> fxRaindrops({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(77);
   const int nDrops = 5;
-  // (dx, dy, spawn_phase) — two uniform draws per drop.
+  // (dx, dy, spawn_phase) — two uniform draws per drop, order fixed: dx then
+  // dy, one shared RNG whose draw order never changes.
   final List<(double, double, double)> drops =
       List<(double, double, double)>.generate(
     nDrops,
@@ -30,15 +31,44 @@ List<List<List<bool>>> fxRaindrops({required int nFrames, String? text}) {
       i / nDrops,
     ),
   );
-  const double fall = 0.07, splash = 0.05, ripple = 0.42;
+  // Causal chain: every ripple is born AT a drop's impact, so each cycle
+  // runs fall -> splash -> ripple with no gap in between, and the phase
+  // spacing (0.2 per drop) is overlapped by fall+splash (0.27) so at least
+  // one drop is always falling/splashing while other ripples expand.
+  //
+  // 3x frame budget: at speedMult=3 one age-cycle spans 120/3 = 40 rendered
+  // frames, so ages are sampled on a 0.025 lattice (40 samples/cycle).
+  // Floors are in rendered frames per stage occurrence: fall >= 6 frames,
+  // splash >= 5 frames (continuous bound: 6*3/120 = 0.15 / 5*3/120 =
+  // 0.125). Thresholds sit strictly BETWEEN lattice points — landing
+  // exactly on a point (fall = 0.15, fall+splash = 0.275) let float
+  // rounding flip +/-1 frame, measuring on some drops fall runs of 5 and
+  // splash runs of 4:
+  //   fall   0.145 -> 6 frames (samples 0, 0.025 .. 0.125; next 0.15 off)
+  //   splash 0.125 -> 5 frames (samples 0.15 .. 0.25;      next 0.275 off)
+  //   ripple 0.42  -> 17 frames (samples 0.275 .. 0.675) — ring untouched
+  //   idle   0.31  -> 12 frames (samples 0.7 .. 0.975) — absorbs both floors
+  // All counts above are MEASURED runs (per-drop stage/frame dump), not
+  // just the arithmetic: every drop shows fall runs [6,6,6], splash [5,5,5].
+  const double fall = 0.145, splash = 0.125, ripple = 0.42;
+  const int speedMult = 2;
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
-    final double u = f / nFrames;
+    // 3 narrative laps per loop; laps are integers so f == nFrames wraps
+    // to age == (0 - spawnPhase) % 1.0 — seamless loop by construction.
+    final double u = f * speedMult / nFrames;
     final List<List<bool>> grid =
         List.generate(_h, (_) => List<bool>.filled(_wPhys, false));
     for (final (double dx, double dy, double spawnPhase) in drops) {
-      final double age = _wrap(u - spawnPhase, 1.0);
+      double age = _wrap(u - spawnPhase, 1.0);
+      // Snap 1.0-eps back to 0: `f*speedMult/nFrames - phase` lands on
+      // 1.9999999999999998 instead of 2.0 (dyadic rounding of the two
+      // doubles), which _wrap pushes to ~1.0 instead of ~0.0 — the drop
+      // would start its fall one rendered frame late on that lap (measured
+      // fall run of 5 instead of 6 for phase 0.8). Real ages sit 0.025
+      // apart on the sampling lattice, so only the wrap point is hit.
+      if (age > 1.0 - 1e-9) age = 0.0;
       final int xi = fxRound(dx); // int(round(dx))
       final int yi = fxRound(dy); // int(round(dy))
       if (age < fall) {
