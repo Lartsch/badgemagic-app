@@ -50,6 +50,8 @@ Last updated: 2026-12-16
 
 ## Ship
 
+(Ship rows are numbered H1–H4; bug-hunt findings below are prefixed **B** to avoid collision.)
+
 | # | Item | Status | Notes |
 |---|------|--------|-------|
 | H1 | Remove `tools/bleprobe/` + unpin from root `pubspec.yaml` + `flutter pub get` | ✅ | archived to /tmp/opencode/bleprobe_forensics.tar.gz, workspace unpinned |
@@ -61,15 +63,15 @@ Last updated: 2026-12-16
 
 | ID | Finding | Status |
 |---|---|---|
-| H1 | Scan match/timeout paths could permanently wedge "searching" (completer never settles) | ✅ fixed — every path settles (try/finally, guarded double-complete) |
-| H2 | Cancellation only half-wired (stale connect+PIN after cancel, silent background retries, startNew orphaning) | ✅ fixed — token checked in Scan/Connect/PIN loop; settle-active-scan hook; supersession semantics |
-| H3 | startScan/stopScan untimed (global queue) | ✅ app side: 5 s bounds everywhere · ⬜ package-level root cause parked (upstream universal_ble) |
-| H4 | RSSI-recency guard unpassable when rssi null/0 (web) | ✅ fixed — count fallback (`>=3 reports`) where RSSI can't verify |
-| H5 | CLI writes unbounded (stubborn bluez hang) | ✅ fixed — 10 s timeout + disconnect-before-retry |
+| B1 (hunt) | Scan match/timeout paths could permanently wedge "searching" (completer never settles) | ✅ fixed — every path settles (try/finally, guarded double-complete) |
+| B2 (hunt) | Cancellation only half-wired (stale connect+PIN after cancel, silent background retries, startNew orphaning) | ✅ fixed — token checked in Scan/Connect/PIN loop; settle-active-scan hook; supersession semantics |
+| B3 (hunt) | startScan/stopScan untimed (global queue) | ✅ app side: 5 s bounds everywhere · ⬜ package-level root cause parked (upstream universal_ble) |
+| B4 (hunt) | RSSI-recency guard unpassable when rssi null/0 (web) | ✅ fixed — count fallback (`>=3 reports`) where RSSI can't verify |
+| B5 (hunt) | CLI writes unbounded (stubborn bluez hang) | ✅ fixed — 10 s timeout + disconnect-before-retry |
 | M1–M11 | timeout matrix (40 s write / 45 s discovery), leaked specific error messages, dialog epoch guard, CLI phantom match, fee0 scan/seize consistency, dead disconnect patterns, last-chunk timeout symmetry, NG keep-alive leak, ≤3 min connect waits, masked exceptions (all but M5-CLI) | ✅ fixed |
 | M5-CLI | CLI phantom match | ✅ fixed — fee0-only + ≥2 reports (Agent B) |
 
 > **Deliberately dropped (decision, 2026-12-16):** S6 Write-Without-Response,
-> hunt-H3 upstream universal_ble scan-queue timeouts, L8 firmware progress
+> B3(hunt) upstream universal_ble scan-queue timeouts, L8 firmware progress
 > bar — not functionality we own or intend to pursue.
 | L1–L8 | progress smoothing regression, NG-cmd status lies, sibling-scanner timers, wrong-route pop, CLI sub leak, scan/seize mismatch, silent legacy writes, FW progress bar | ✅ all fixed |
