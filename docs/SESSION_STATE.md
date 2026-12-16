@@ -65,8 +65,8 @@ fishing 4→2).
 stopped early — fire ✅, raindrops ✅ flashed OK, user said
 "stop phase 2. its fine." All eight were already approved
 individually in Phase 1; nothing remained to validate. Backup
-`/tmp/opencode/anim_backup_20261216/` retained pending EXPLICIT
-user approval to delete (standing rule: never delete on assumption).
+`/tmp/opencode/anim_backup_20261216/` DELETED 16 Dec after explicit
+user approval ("Yes, delete it") — Python-era artifacts gone for good.
 
 Flashing/boot-check pattern for replay:
 `dart compile exe tools/led_badge_cli/bin/led_badge.dart -o dist/led-badge`
