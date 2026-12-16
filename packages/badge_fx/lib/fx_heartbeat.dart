@@ -69,7 +69,12 @@ List<List<List<bool>>> fxHeartbeat({required int nFrames, String? text}) {
 
     final int beatPhase = sweepX % _ecgCycle.length;
     final List<List<int>> sprite =
-        (5 <= beatPhase && beatPhase <= 9) ? _heartBig : _heartSmall;
+        // Sprite-dwell floor: the 5..9 window held only 3 frames at 2.5x
+        // (sweepX steps 1-2px/f) while the 1x baseline was 7. Widening to
+        // 3..11 measures 5 contiguous frames per puff - floor cleared
+        // without a cross-frame latch. Only selects which sprite draws;
+        // the ECG trace itself is unaffected.
+        (3 <= beatPhase && beatPhase <= 11) ? _heartBig : _heartSmall;
     for (int r = 0; r < 5; r++) {
       for (int c = 0; c < 5; c++) {
         if (sprite[r][c] == 1) {

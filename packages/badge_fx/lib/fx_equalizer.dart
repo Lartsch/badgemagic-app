@@ -64,8 +64,22 @@ List<List<List<bool>>> fxEqualizer({required int nFrames, String? text}) {
       List<double>.generate(bands, (int b) => b / (bands - 1));
   final List<double> fall =
       List<double>.generate(bands, (int i) => 0.45 + 0.75 * xb[i] * xb[i]);
-  final List<double> kickRate =
-      List<double>.generate(bands, (int i) => 3.5 - 1.5 * xb[i]);
+  // Meter attack: one attack frame per beat must out-climb the free-fall
+  // (~2.75 frames of `fall[b]` between attacks). The profile kick
+  // (3.5 - 1.5x) does that on the left (net = 3.5 - 2.75*0.45 = 2.2625/beat
+  // for b=0) but nets ZERO-to-negative from b=16 rightwards (b=21: 2.0 -
+  // 2.75*1.2 = -1.3/beat), so that quarter of the meter could never rise at
+  // 4x no matter how high the target went - it sat pinned at ~1-2px while
+  // the left climbed to ~6. Fix: bands 16..21 get their decay compensated
+  // exactly, so their net equals b0's net - they climb at precisely the
+  // same per-beat rate as the left side (in tune with it), as a block of
+  // six rather than a lone column. Everything left of column 32 keeps the
+  // original kick byte-for-byte (verified: zero height delta on b=0..15);
+  // `min(t, ...)` still caps low-target beats as before.
+  final List<double> kickRate = List<double>.generate(
+      bands,
+      (int i) =>
+          i >= 16 ? 2.2625 + 2.75 * fall[i] : 3.5 - 1.5 * xb[i]);
   final int mid = bp ~/ 2;
 
   final List<double> heights = List<double>.filled(bands, 2.0);

@@ -14,7 +14,12 @@ const int _h = 11;
 List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
   final List<List<List<bool>>> fr = <List<List<bool>>>[];
   final int n = nFrames;
-  const int speedMult = 4;
+  // 2/3 of the reviewed 4x (user cap). Seam-valid candidates <= 2.667 are
+  // only k=2: phase needs 2k integer, the stiff stipple needs 12k%4==0, and
+  // sin(x*0.5 - t*5) needs 5k integer - 2.5/2.67 all break at least one,
+  // k=3 would exceed the cap. k=2 doubles every stage budget (60f cycles),
+  // so the lip/glint floors gain headroom.
+  const int speedMult = 2;
   for (int f = 0; f < n; f++) {
     final double t = 2 * math.pi * f * speedMult / n;
     // int(round((f / n) * 12)) — moving stipple light. 12*k stays integer.
@@ -57,7 +62,10 @@ List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
     if (curl > 0.3) {
       final int lx = (xc + 4 + curl).toInt(); // int() truncates toward zero
       final int ly = (6.6 - a * 0.8).toInt();
-      for (int k = 0; k < curl.toInt(); k++) {
+      // Lip floor: curl.toInt() (=floor) gated the signature lip away at
+      // 4x (only 4 frames/cycle). fxRound raises the threshold to curl>=0.5,
+      // which lands on phase>=0.575 = f%15 in 9..14 -> 6 contiguous frames.
+      for (int k = 0; k < fxRound(curl); k++) {
         final int x2 = lx - k;
         final int yy = ly - 1 - k ~/ 2;
         if (x2 >= 0 && x2 < _wPhys && yy >= 0 && yy < _h) {
@@ -67,10 +75,13 @@ List<List<List<bool>>> fxWavecurl({required int nFrames, String? text}) {
       for (final int k in const <int>[2, 4, 6, 8]) {
         final int x2 = (xc + 5 + k).toInt();
         if (x2 >= 0 && x2 < _wPhys && ly - 1 < _h) {
-          if ((f * speedMult ~/ 2 + k) % 2 == 0) {
+          // Absolute f, NOT scaled: row-double twinkle (2 on/2 off = 3.75Hz).
+          // Scaling it into narrative time either aliases to a constant (k even
+          // => always on) or strobes. Texture, not narrative - keep wall-clock.
+          if ((f ~/ 2 + k) % 2 == 0) {
             g[math.max(0, ly - 1)][x2] = true;
           }
-          if ((f * speedMult ~/ 3 + k) % 2 == 1 && ly - 2 >= 0) {
+          if ((f ~/ 3 + k) % 2 == 1 && ly - 2 >= 0) {
             g[ly - 2][x2] = true;
           }
         }

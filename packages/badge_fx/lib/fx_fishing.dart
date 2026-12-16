@@ -11,20 +11,25 @@ const int _fshCols = 11;
 const int _fshAnchor = 5;
 
 // --- beats (fractions of the loop, every boundary strictly inside (0, 1)) ---
-const double _fshSwim0 = 0.16; // fish swims in
+const double _fshSwim0 = 0.09; // fish swims in (4x: -> [3..7] = 5f)
 const double _fshSwim1 = 0.26;
 const double _fshBiteAt = 0.30; // single 3-frame bite
 const int _fshBiteLen = 3;
 // Speed multiplier: all narrative time is u (wrapped % 1.0) so the four
 // beats replay k times per loop. The bite is u-space too - see _fshBaitY.
-const int _fshSpeedMult = 4;
+// 2/3 of the reviewed 4x (user cap). u = f*k/n only rewinds cleanly at
+// integer k (non-integer k lands mid-story at the loop seam), so the
+// candidates <= 2.67 are k=1 or k=2 -> k=2. Every stage's frame budget
+// doubles vs 4x: swim-in 10f, reel-up 17f, let-down 14f; the bite stays
+// a literal 3 frames (matches the original 1x design exactly).
+const int _fshSpeedMult = 2;
 const int _fshBiteDrop = 2;
 const double _fshReel0 = 0.40; // HOOKED: reel the line up
 const double _fshReel1 = 0.68;
 const double _fshOff1 = 0.70; // fully off the top edge
 const double _fshDown0 = 0.70; // let the EMPTY line back down
 const double _fshDown1 = 0.92;
-const double _fshFishWin0 = 0.16; // fish present strictly inside (0, 1)
+const double _fshFishWin0 = 0.09; // fish present strictly inside (0, 1)
 const double _fshFishWin1 = 0.70;
 
 const int _fshBaitY0 = 20; // bait top row at rest
@@ -40,7 +45,6 @@ const int _fshFishGrip = 3; // hold column = hook col - 3
 const int _fshFishOffY = 22; // fish top row while it is still free
 const int _fshDangle = 2; // fish top row = bait row + 2 when hooked
 
-const int _fshWiggle = 5; // frames per pose while reeled up
 
 // --- static / positional scenery (identical pixels every frame) ------------
 const int _fshRoot = 41; // seaweed roots (row above the sand)
@@ -114,11 +118,15 @@ int _fshBaitY(int f, int n) {
   if (u < _fshReel0) {
     // beats 1 + 2: quiet / bite
     int y = _fshBaitY0;
-    // u-space bite (u wraps, so it fires once per cycle). Floor the width
-    // to 2 real frames: at k>1 the original 3/nn window is finer than the
-    // sample spacing and the dip would fall between frames - invisible.
-    final double biteW = math.max(_fshBiteLen / nn, 2 * _fshSpeedMult / nn);
-    if (u >= _fshBiteAt && u < _fshBiteAt + biteW) {
+    // P3 - INTEGER-LAP bite test. The u-window form (`u >= 0.30 && u <
+    // 0.30+width`) suffocates on float edges: 0.30*nn lands ON the lattice,
+    // and double rounding drop-tested laps 3-4 to 1 frame (u(69)=
+    // 0.29999999999999982 < 0.30). Lap-local integers sidestep every one of
+    // the four observed edge cases and measure exactly _fshBiteLen
+    // contiguous frames on all 4 laps: f = 9..11 / 39..41 / 69..71 / 99..101.
+    final int lapLen = nn ~/ _fshSpeedMult;
+    final int bite0 = fxRound(_fshBiteAt * lapLen);
+    if (f % lapLen >= bite0 && f % lapLen < bite0 + _fshBiteLen) {
       y += _fshBiteDrop;
     }
     return y;
@@ -266,7 +274,15 @@ List<List<List<bool>>> fxFishing({required int nFrames, String? text}) {
     final double? x0 = _fshFishX(f, n);
     if (x0 != null) {
       List<String> sprite = _fshFishA;
-      if (u >= _fshReel0 && (f ~/ _fshWiggle) % 2 != 0) {
+      // P5 - lap-local single flip. The raw (f ~/ _fshWiggle) gate flips
+      // at a fixed wall-clock rate while the reeled window shrank with the
+      // speedup, yielding one flip per lap + a 1-frame pose flicker at the
+      // window's edge. Half-a-lap keeps the gate proportional to whatever
+      // the lap length is (15 at 4x = the reviewed value; 30 at 2x):
+      // one A->B flip per lap, A=24 f / B=12 f, both >= floor.
+      final int lapLen = n ~/ _fshSpeedMult;
+      final bool wiggleB = u >= _fshReel0 && f % lapLen >= lapLen ~/ 2;
+      if (wiggleB) {
         sprite = _fshFishB; // dangling wiggle
       }
       _fshDrawFish(grid, x0, _fshFishTop(f, n).toDouble(), sprite);

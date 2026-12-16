@@ -9,9 +9,23 @@ const int _pRows = 44;
 const int _pCols = 11;
 
 // Timeline windows & ship trajectory.
-const double _ignite = 0.06;
-const double _lift = 0.16;
-const double _exit = 0.98;
+//
+// Retuned at 3x (40-frame laps, u = f/40) to carve a PAUSE out of the end
+// of every lap: after the ship clears frame the pad+stars hold alone for
+// 8 frames (0.53 s at 15fps) before the next countdown. The lap is a
+// fully packed budget - the break can only come from content - so the
+//
+//   hold [0..4]=5f | ignite [5..9]=5f | full smoke [10..15]=6f |
+//   decay [16..21]=6f | gap [22..26]=5f | wisp fade [27..31]=5f |
+//   BREAK [32..39]=8f
+//
+// split keeps every causal stage >= floor 5 while ending the climb at
+// u=0.797 (ship gone: noseRow <= -7.5) instead of 0.955 - i.e. the climb
+// traverses the same 42 rows ~10% quicker, the cost of the 0.5s break.
+// The pre-launch gates moved 0.17/0.35 -> 0.125/0.25 to buy those frames.
+const double _ignite = 0.125;
+const double _lift = 0.25;
+const double _exit = 0.82; // ship fully clear of frame at u ~= 0.80
 const int _park = 32; // nose row parked
 const int _travel = 42; // rows to clear
 
@@ -118,7 +132,7 @@ List<List<List<bool>>> fxRocket({required int nFrames, String? text}) {
   }
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
-  const int speedMult = 4;
+  const int speedMult = 3;
   for (int f = 0; f < nFrames; f++) {
     // narrative %1: every staged window (ignite/lift/exit) lives in u<1,
     // so replaying the launch per cycle is what "faster" means here -
@@ -141,10 +155,10 @@ List<List<List<bool>>> fxRocket({required int nFrames, String? text}) {
     double d = 0.0;
     if (u >= _ignite && u < _lift) {
       d = (u - _ignite) / (_lift - _ignite);
-    } else if (u >= _lift && u < 0.32) {
+    } else if (u >= _lift && u < 0.40) {
       d = 1.0;
-    } else if (u >= 0.32 && u < 0.70) {
-      d = 1.0 - (u - 0.32) / 0.38;
+    } else if (u >= 0.40 && u < 0.55) {
+      d = 1.0 - (u - 0.40) / 0.15;
     }
     if (d > 0) {
       final NpRandomState r = NpRandomState(f);
@@ -196,9 +210,10 @@ List<List<List<bool>>> fxRocket({required int nFrames, String? text}) {
         }
         // exhaust trail: sparse boiling wisps below the flame
         if (ytop < _pRows) {
-          final double fade = u < 0.90
+          // Trailing-wisp ease-out: [0.675 .. ship-gone) = [27..31] = 5f.
+          final double fade = u < 0.675
               ? 1.0
-              : math.max(0.0, (_exit - u) / (_exit - 0.90));
+              : math.max(0.0, (_exit - u) / (_exit - 0.675));
           final PyRandom rt = PyRandom(f * 13 + 5);
           final int base = ytop + _ship.length + ln;
           for (int i = 0; i < 7; i++) {
