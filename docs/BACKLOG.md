@@ -17,7 +17,7 @@ Last updated: 2026-12-16
 | S2 | `--ble-fast` (pacing off + WWR-if-advertised) | CLI | ✅ | 60 ms/chunk, 30.2 s, badge does NOT advertise WWR |
 | S3 | Per-chunk latency telemetry | both | ✅ | app file log + CLI streamed-in-Ns line |
 | S4 | LE connection interval: diagnose granted value | both | ✅ | btmon: granted **50 ms** this session (badge accepts 25–125 ms) → explains 74 ms/chunk; slow session = 125 ms grant → 251 ms/chunk. Interval roulette = the CLI/app difference |
-| S5 | Post-connect interval nudge (`hcitool lecup`, root, best-effort) | both | ✅ | app+CLI; args now inside badge's advertised range (25–31 ms); handle parser fixed (hcitool prints decimal); rebuilt 13:06 |
+| S5 | Post-connect interval nudge (`hcitool lecup`) | both | 🔨 | wired, BUT controller refuses edits with `EIO` even as root (kernel owns the connection) — a likely no-op on this stack; effective lever TBD via sanctioned (Mgmt/kernel) path. Rootless `setcap` quest paused as probably-moot |
 | S7 | CLI default cadence alignment with app's fast default | CLI | ✅ | 120 ms default pacing removed everywhere; `--ble-fast` now = WWR-if-advertised only; help text updated |
 
 ## Stability
@@ -50,6 +50,8 @@ Last updated: 2026-12-16
 
 ## Ship
 
+- ⬜ App post-wave hardware smoke — DONE ✅: 500/500, 66 ms/chunk, total 1:03 (2026-12-16 14:07), parity with CLI
+
 (Ship rows are numbered H1–H4; bug-hunt findings below are prefixed **B** to avoid collision.)
 
 | # | Item | Status | Notes |
@@ -57,7 +59,7 @@ Last updated: 2026-12-16
 | H1 | Remove `tools/bleprobe/` + unpin from root `pubspec.yaml` + `flutter pub get` | ✅ | archived to /tmp/opencode/bleprobe_forensics.tar.gz, workspace unpinned |
 | H2 | Verify: `flutter analyze` (21 baseline, no new), `flutter test` (202/202), `dart analyze tools/led_badge_cli` | ✅ | green at time of commit |
 | H3 | Commit + push the whole drop | ✅ | `d685993` on origin/development (41 files, +2130/−651) |
-| H4 | Restore blueman applet? (killed during session) | ⬜ | `blueman-applet &` if wanted |
+| H4 | Restore blueman applet? (killed during session) | ✅ | restarted 14:0x, tray back |
 
 ## Bug hunt — 2026-12-16 (subagent audit: 5 HIGH / 11 MED / 8 LOW)
 
