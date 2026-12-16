@@ -69,7 +69,8 @@ class GeneratedCustomFx {
 /// can run on a background isolate. Empty text maps to `null` — mirroring
 /// Python's `text if text else default` fallthrough — so an effect with no
 /// typed text renders its built-in default.
-List<List<List<bool>>> generateFxFrames((String id, String? text) request) {
+List<List<List<bool>>> generateFxFrames(
+    (String id, String? text, int frames) request) {
   final String id = request.$1;
   final FxGenerator? generator = generatedFxRegistry[id];
   if (generator == null) {
@@ -78,7 +79,7 @@ List<List<List<bool>>> generateFxFrames((String id, String? text) request) {
   final String? text =
       request.$2 == null || request.$2!.trim().isEmpty ? null : request.$2;
   return generator(
-    nFrames: defaultFxFrameCount,
+    nFrames: request.$3,
     text: clampTextForEffect(id, text),
   );
 }

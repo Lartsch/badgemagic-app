@@ -67,3 +67,6 @@ untranslated.json
 
 
 custom-animations/
+# led-badge CLI tool artifacts
+/dist/
+/out_badge/

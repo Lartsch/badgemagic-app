@@ -1,0 +1,15 @@
+name: led_badge_cli
+description: >-
+  Standalone terminal tool for the Badge Magic LED animations - the
+  Dart replacement for custom-animations/led_badge.py. Lists, previews,
+  exports and flashes effects by delegating to the upstream
+  led-name-badge-ls32 USB flasher.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+resolution: workspace
+dependencies:
+  badge_fx:
+    path: ../../packages/badge_fx
+  args: ^2.6.0
+  image: ^4.12.0

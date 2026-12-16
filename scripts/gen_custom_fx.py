@@ -78,7 +78,7 @@ def parse_effects_with_categories(source: str):
     block = source[i + 1 : j]
 
     entry_re = re.compile(
-        r'"([\w-]+)":\s*\(fx_\w+,\s*(\d+),\s*(True|False)(?:,\s*)?'
+        r'"([\w-]+)":\s*\(fx_\w+,\s*(\d+),\s*(True|False)(?:,\s*)?"([^"]*)"'
     )
     cat_re = re.compile(r"^\s*#\s*(.+?)\s*$", re.M)
 
@@ -86,7 +86,8 @@ def parse_effects_with_categories(source: str):
     for m in cat_re.finditer(block):
         events.append((m.start(), "cat", m.group(1)))
     for m in entry_re.finditer(block):
-        events.append((m.start(), "fx", (m.group(1), int(m.group(2)), m.group(3) == "True")))
+        events.append((m.start(), "fx",
+            (m.group(1), int(m.group(2)), m.group(3) == "True", m.group(4))))
 
     out, category = [], "Effects"
     for _, kind, payload in sorted(events, key=lambda e: e[0]):
@@ -95,13 +96,14 @@ def parse_effects_with_categories(source: str):
             if name and "=====" not in name:
                 category = name
         else:
-            fx_id, speed, is_text = payload
+            fx_id, speed, is_text, desc = payload
             out.append(
                 {
                     "id": fx_id,
                     "name": humanize(fx_id),
                     "speed": speed,
                     "text": is_text,
+                    "desc": desc,
                     "category": category,
                 }
             )
@@ -176,6 +178,7 @@ def main() -> int:
         "  final bool portrait;",
         "  final String category;",
         "  final bool text;",
+        "  final String description;",
         "",
         "  const CustomFx({",
         "    required this.id,",
@@ -184,6 +187,7 @@ def main() -> int:
         "    required this.portrait,",
         "    required this.category,",
         "    required this.text,",
+        "    required this.description,",
         "  });",
         "}",
         "",
@@ -198,7 +202,8 @@ def main() -> int:
             f"defaultSpeed: {e['speed']}, "
             f"portrait: {'true' if e['portrait'] else 'false'}, "
             f"category: {lit(e['category'])}, "
-            f"text: {'true' if e['text'] else 'false'}"
+            f"text: {'true' if e['text'] else 'false'}, "
+            f"description: {lit(e['desc'])}"
             "),"
         )
     lines += [

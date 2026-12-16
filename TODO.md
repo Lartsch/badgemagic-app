@@ -16,6 +16,11 @@
 
 ## 2. Python generator ↔ app integration workflow
 
+> **RESOLVED (2026-12-16):** the conversion layer is gone. The effect core
+> now lives once in `packages/badge_fx/` (Dart pub workspace): the app and
+> the new standalone CLI `tools/led_badge_cli` both consume it directly -
+> edit animations there, both benefit, nothing is copied.
+
 - You keep developing the Python generator
   (`custom-animations/led_badge.py`, gitignored, has its own venv) and we
   need a smooth, repeatable way to fold changes into the app fork.
@@ -32,6 +37,12 @@
   renamed ids, changed defaults/speeds/categories).
 
 ## 3. Work on some animations
+
+> **MOVED:** the standalone CLI (`tools/led_badge_cli`, `--list`,
+> `--preview`, PNG/GIF export, `--flash` delegating to the upstream
+> lednamebadge flasher) replaces custom-animations/led_badge.py.
+> A native (libusb) flash port stays optional/future - we deliberately
+> keep the upstream Python flasher as source of truth for transport.
 
 - All 69 effects are currently 1:1 ports of the Python goldens.
 - Next: design/tune animations (or extend existing ones), decide whether

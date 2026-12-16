@@ -1,0 +1,589 @@
+// ignore_for_file: avoid_print  // a CLI whose product IS stdout output
+// Standalone terminal tool for the Badge Magic LED animations.
+//
+// Dart replacement for `custom-animations/led_badge.py`: same CLI surface
+// (list, shortcodes, preview, PNG/GIF export, playlist, flash) but the
+// effect core comes from the shared `badge_fx` package - the exact code
+// the app bundles - so Python is only needed for flashing, delegated to
+// the upstream led-name-badge-ls32 flasher exactly like the old tool did.
+//
+// Build:  dart compile exe tools/led_badge_cli/bin/led_badge.dart -o dist/led-badge
+
+import 'dart:async';
+import 'dart:collection';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:args/args.dart';
+import 'package:badge_fx/custom_fx.dart';
+import 'package:badge_fx/custom_fx_catalog.dart';
+import 'package:badge_fx/pixel_text.dart';
+import 'package:image/image.dart' as img;
+
+// Flash constants - mirrors of the Python tool (every slot shares the
+// CH582's 8 KB wallet: 66 B/frame + 64 B header, padded to 64).
+const int wPhys = 44; // physical visible LEDs
+const int wFrame = 48; // firmware byte-aligned frame stride (6 B * 8 bits)
+const int rows = 11;
+const int bytesPerFrame = (wFrame ~/ 8) * rows; // 66
+const int maxFramesSingle = 123; // 123 * 66 = 8118 B, fits 8 KB flash
+const int flashHeaderBytes = 64;
+const int flashLimit = 8192;
+
+String? firstExisting(List<String?> candidates) {
+  for (final c in candidates) {
+    if (c != null && File(c).existsSync()) return c;
+  }
+  return null;
+}
+
+String defaultPython() =>
+    firstExisting([
+      Platform.environment['LED_BADGE_PYTHON'],
+      'custom-animations/venv/bin/python',
+      'venv/bin/python',
+    ]) ??
+    'python3';
+
+String defaultFlasher() =>
+    firstExisting([
+      Platform.environment['LED_BADGE_FLASHER'],
+      'led-name-badge-ls32/led-badge-11x44.py',
+      'custom-animations/led-name-badge-ls32/led-badge-11x44.py',
+    ]) ??
+    'led-name-badge-ls32/led-badge-11x44.py';
+
+Never fail(String msg) {
+  stderr.writeln('Error: $msg');
+  stderr.writeln('Run with --list to see valid effect names.');
+  exit(2);
+}
+
+Future<void> main(List<String> argv) async {
+  final ArgParser parser = ArgParser()
+    ..addFlag('list', abbr: 'l',
+        help: 'List all effects, their default speed & descriptions')
+    ..addFlag('shortcodes', help: 'List all supported emoji shortcodes')
+    ..addOption('frames',
+        valueHelp: 'N',
+        help:
+            'Frames per effect (default: 120; auto-budgeted across slots for --flash)')
+    ..addFlag('playlist',
+        help:
+            'Combine all selected effects into ONE continuous single-slot animation')
+    ..addOption('text',
+        abbr: 't',
+        valueHelp: 'TEXT',
+        help:
+            'Custom text/emojis for [TEXT] effects. Each effect has its own length budget; overshooting text is trimmed, never rejected')
+    ..addOption('outdir',
+        valueHelp: 'DIR',
+        defaultsTo: 'out_badge',
+        help: 'Output folder (default: out_badge)')
+    ..addFlag('preview',
+        negatable: false,
+        help:
+            'In-place red-LED simulator in terminal (portrait effects drawn upright)')
+    ..addOption('fps',
+        valueHelp: 'N',
+        defaultsTo: '18',
+        help: 'FPS for --preview and --gif (default: 18)')
+    ..addFlag('gif',
+        negatable: false,
+        help: 'Export scaled red-LED animated .gif files')
+    ..addFlag('rotate-180',
+        negatable: false,
+        help:
+            'Flash every animation rotated 180 degrees (both axes). Flash-only: --preview and --gif always show effects as authored')
+    ..addFlag('flash',
+        negatable: false,
+        help:
+            'Flash directly to badge over USB (delegates to the upstream lednamebadge flasher)')
+    ..addOption('speed', valueHelp: '1-8', help: 'Override badge playback speed (1-8)')
+    ..addOption('python', valueHelp: 'PATH', help: 'Path to the python binary used for --flash')
+    ..addOption('flasher', valueHelp: 'PATH', help: 'Path to led-badge-11x44.py')
+    ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help');
+
+  final ArgResults a = parser.parse(argv);
+
+  final int fps = int.tryParse(a['fps'] as String) ?? 0;
+  if (fps < 1) fail('--fps must be >= 1');
+  final String? framesRaw = a['frames'] as String?;
+  final int? framesOpt = framesRaw == null ? null : int.tryParse(framesRaw);
+  if (framesRaw != null && (framesOpt == null || framesOpt < 1)) {
+    fail('--frames must be >= 1');
+  }
+  final String? speedRaw = a['speed'] as String?;
+  final int? speed = speedRaw == null ? null : int.tryParse(speedRaw);
+  if (speedRaw != null && (speed == null || speed < 1 || speed > 8)) {
+    fail('--speed must be 1-8');
+  }
+
+  if (a['help'] as bool) {
+    print('Procedural Demoscene Generator & USB Flasher for 44x11 LED Badges\n');
+    print(parser.usage);
+    print('''
+Examples:
+  led-badge flythrough fire fireworks --preview
+  led-badge marquee typewriter bounce splitflap sparkle -t '38C3 🚀' --preview
+  led-badge flythrough twister typewriter glitch -t '38C3 💀' --playlist --flash
+  led-badge palm --preview --fps 15     # portrait: rotate the badge 90°
+''');
+    return;
+  }
+
+  if (a['shortcodes'] as bool) {
+    shortcodes.forEach((code, emoji) => print('${code.padRight(12)} $emoji'));
+    return;
+  }
+
+  final List<String> selected = a.rest;
+  if ((a['list'] as bool) || selected.isEmpty) {
+    printList();
+    return;
+  }
+
+  // ---- resolve effects -----------------------------------------------------
+  final List<String> resolved = selected.contains('all')
+      ? customFxList.map((f) => f.id).toList()
+      : List.of(selected);
+  for (final name in resolved) {
+    if (customFxById(name) == null) {
+      fail("Unknown effect '$name'.");
+    }
+  }
+  final bool playlist = a['playlist'] as bool;
+  if ((a['flash'] as bool) && !playlist && resolved.length > 8) {
+    fail('Badge holds max 8 slots. Select <= 8 effects or pass --playlist to merge into 1 slot.');
+  }
+
+  final String? text = a['text'] as String?;
+  if (text != null && text.isNotEmpty) {
+    final List<String> ignored =
+        resolved.where((n) => !customFxById(n)!.text).toList();
+    if (ignored.isNotEmpty) {
+      stderr.writeln(
+          '[!] --text is ignored by: ${ignored.join(", ")} - only the [TEXT] effects consume it.');
+    }
+  }
+
+  // ---- frame budgeting (python parity) ------------------------------------
+  final int framesPerEffect;
+  if (framesOpt != null) {
+    framesPerEffect = framesOpt;
+    if ((a['flash'] as bool) &&
+        framesPerEffect * resolved.length > maxFramesSingle) {
+      stderr.writeln(
+          '[!] ${framesPerEffect * resolved.length} total frames '
+          '(${framesPerEffect * resolved.length * bytesPerFrame} bytes) '
+          'exceed the $maxFramesSingle-frame / $flashLimit byte badge flash '
+          'limit and the flasher will refuse to write!');
+    }
+  } else if (a['flash'] as bool) {
+    framesPerEffect =
+        math.min(120, math.max(1, maxFramesSingle ~/ resolved.length));
+    if (resolved.length > 1) {
+      print('[*] Auto-budgeted $framesPerEffect frames/effect to fit '
+          '$flashLimit byte badge flash across ${resolved.length} effect(s)'
+          '${playlist ? ", merged into one playlist slot" : ""}');
+    }
+  } else {
+    framesPerEffect = 120;
+  }
+
+  if ((a['flash'] as bool) && resolved.length > 1) {
+    final double lap = framesPerEffect / 15.0;
+    stderr.writeln(
+        '[!] Flashing ${resolved.length} effects is SUPPORTED but not recommended '
+        'for the best display: each is re-rendered at $framesPerEffect frames '
+        '(~${lap.toStringAsFixed(1)}s/lap vs ~8.0s solo) - same animation, '
+        'visibly coarser motion. Flash fewer effects (or one playlist) for top quality.');
+  }
+
+  // ---- generate ------------------------------------------------------------
+  final String outdir = a['outdir'] as String;
+  Directory(outdir).createSync(recursive: true);
+  final List<List<List<bool>>> playlistFrames = [];
+  final List<String> pngPaths = [];
+  final List<int> flashSpeeds = [];
+  int playlistPortraitCount = 0;
+
+  for (final name in resolved) {
+    final CustomFx fx = customFxById(name)!;
+    final List<List<List<bool>>> frames = generateFxFrames((name, text, framesPerEffect));
+
+    if ((a['preview'] as bool) && !playlist) {
+      await preview(name, frames, fps: fps, portrait: fx.portrait);
+    }
+
+    if (playlist) {
+      playlistFrames.addAll(frames);
+      if (fx.portrait) playlistPortraitCount++;
+    } else {
+      final String path = '$outdir/$name.png';
+      saveSpritesheet(frames, path, rotate180: a['rotate-180'] as bool);
+      if (a['gif'] as bool) {
+        saveGif(frames, '$outdir/$name.gif',
+            fps: fps, portrait: fx.portrait);
+      }
+      pngPaths.add(path);
+      flashSpeeds.add(speed ?? fx.defaultSpeed);
+    }
+  }
+
+  if (playlist) {
+    if (!(a['flash'] as bool) && playlistFrames.length > maxFramesSingle) {
+      stderr.writeln('[!] playlist holds ${playlistFrames.length} frames '
+          '(${playlistFrames.length * bytesPerFrame} B payload) - over the '
+          '$flashLimit byte badge flash budget. Re-run with --flash to auto-budget, or pass --frames N.');
+    }
+    // A playlist renders upright only when EVERY effect is portrait.
+    final bool allPortrait = playlistPortraitCount != 0 &&
+        playlistPortraitCount == resolved.length;
+    if (playlistPortraitCount != 0 && !allPortrait) {
+      stderr.writeln('[!] playlist mixes $playlistPortraitCount portrait '
+          'effect(s) with landscape ones - preview/GIF keep the physical layout '
+          '(turn the badge for the portrait parts). Pure portrait / pure '
+          'landscape playlists render upright.');
+    }
+    if (a['preview'] as bool) {
+      await preview('playlist', playlistFrames,
+          fps: fps, loops: 1, portrait: allPortrait);
+    }
+    final String path = '$outdir/playlist.png';
+    saveSpritesheet(playlistFrames, path, rotate180: a['rotate-180'] as bool);
+    if (a['gif'] as bool) {
+      saveGif(playlistFrames, '$outdir/playlist.gif',
+          fps: fps, portrait: allPortrait);
+    }
+    pngPaths
+      ..clear()
+      ..add(path);
+    flashSpeeds
+      ..clear()
+      ..add(speed ?? 8);
+  }
+
+  if (a['flash'] as bool) {
+    flashToBadge(pngPaths, flashSpeeds,
+        python: (a['python'] as String?) ?? defaultPython(),
+        flasher: (a['flasher'] as String?) ?? defaultFlasher());
+  }
+}
+
+// =============================================================================
+// --list / --shortcodes
+// =============================================================================
+void printList() {
+  print('Available demoscene, retro & text effects (${customFxList.length}):\n');
+  for (final fx in customFxList) {
+    final String tag = fx.text ? '[TEXT]' : '      ';
+    final String pro = fx.portrait ? '  [portrait]' : '';
+    print('  ${fx.id.padRight(13)} $tag (speed ${fx.defaultSpeed}) - ${fx.description}$pro');
+  }
+  final List<String> portraits =
+      customFxList.where((f) => f.portrait).map((f) => f.id).toList();
+  print('\nPortrait effects - badge held VERTICALLY, drawn 11 wide x 44 tall;');
+  print('--preview and --gif rotate them upright (flash layout is unchanged):\n');
+  print('  ${portraits.join(", ")}');
+  print('\nPer-effect --text budgets (rendered px, Emoji-aware):\n');
+  print('  marquee/sinescroll  220px ~ 36 chars  (ticker: one lap per loop)');
+  print('  typewriter           76px ~ 12 chars  (full line fits the hold)');
+  print('  bounce/splitflap/sparkle  42px ~ 7 glyphs  (centered, no scrolling)');
+  print('  glitch               44px ~ 7 glyphs  (centered reveal)');
+  print('\nSupported pixel emojis & shortcodes for --text:\n');
+  final String codes =
+      shortcodes.entries.map((e) => '${e.value} ${e.key}').join('   ');
+  print('  $codes');
+  print('\nNote: badge speed 1..8 plays at roughly 1.2, 1.3, 2.0, 2.4, 2.8, 4.5, 7.5 and 15 FPS,');
+  print('so --preview/--gif at 18 FPS runs a little faster than the hardware will.');
+  print('\nExamples:');
+  print("  led-badge flythrough fire fireworks --preview");
+  print(
+      "  led-badge marquee typewriter bounce splitflap sparkle --text '38C3 🚀' --preview");
+  print(
+      "  led-badge flythrough twister typewriter glitch --text '38C3 💀' --playlist --flash");
+  print('  led-badge palm --preview --fps 15     # portrait: rotate the badge 90°');
+}
+
+// =============================================================================
+// Export (python save_spritesheet / save_gif ports)
+// =============================================================================
+
+/// Spritesheet PNG = the bitmap the badge receives when flashing.
+/// [rotate180] turns every frame upside-down AND mirrored (flash-only).
+void saveSpritesheet(List<List<List<bool>>> frames, String path,
+    {required bool rotate180}) {
+  final img.Image image =
+      img.Image(width: wFrame * frames.length, height: rows);
+  for (int f = 0; f < frames.length; f++) {
+    List<List<bool>> frame = frames[f];
+    if (rotate180) frame = rotateFxFrame(frame);
+    for (int y = 0; y < rows; y++) {
+      for (int x = 0; x < wPhys; x++) {
+        final int v = frame[y][x] ? 255 : 0;
+        image.setPixelRgba(f * wFrame + x, y, v, v, v, 255);
+      }
+      // Columns wPhys..wFrame-1 are the 4-col firmware padding: black.
+    }
+  }
+  File(path).writeAsBytesSync(img.encodePng(image));
+  final double kb = (frames.length * bytesPerFrame) / 1024;
+  print('[+] Saved ${path.padRight(28)} (${image.width}x${image.height}, '
+      '${frames.length} frames, ${kb.toStringAsFixed(1)} KB payload)');
+}
+
+/// Animated preview GIF: portrait effects upright, scaled x8, red LEDs.
+void saveGif(List<List<List<bool>>> frames, String path,
+    {required int fps, required bool portrait}) {
+  final img.GifEncoder enc = img.GifEncoder(repeat: 0);
+  final int ms = math.max(1, 1000 ~/ fps);
+  for (final source in frames) {
+    final List<List<bool>> grid = portrait ? transpose(source) : source;
+    final int gh = grid.length;
+    final int gw = grid[0].length;
+    const int scale = 8;
+    final img.Image im = img.Image(width: gw * scale, height: gh * scale);
+    for (int y = 0; y < gh * scale; y++) {
+      for (int x = 0; x < gw * scale; x++) {
+        final bool on = grid[y ~/ scale][x ~/ scale];
+        im.setPixelRgba(x, y, on ? 255 : 28, on ? 30 : 4, on ? 30 : 4, 255);
+      }
+    }
+    enc.addFrame(im, duration: ms);
+  }
+  File(path).writeAsBytesSync(enc.finish()!);
+  print('[+] Saved GIF preview: $path');
+}
+
+List<List<bool>> transpose(List<List<bool>> g) {
+  final int h = g.length, w = g[0].length;
+  return List.generate(w, (y) => List.generate(h, (x) => g[x][y]));
+}
+
+// =============================================================================
+// In-place terminal simulator (python terminal_preview() port)
+// =============================================================================
+const String _redOn = '\x1b[38;2;255;45;45m';
+const String _redOff = '\x1b[38;2;45;10;10m';
+const String _bgOff = '\x1b[48;2;20;4;4m';
+const String _reset = '\x1b[0m';
+const String _hideCursor = '\x1b[?25l';
+const String _showCursor = '\x1b[?25h';
+
+/// Non-blocking single-key reader for preview controls.
+class _Keys {
+  final Queue<int> _q = Queue<int>();
+  StreamSubscription<List<int>>? _sub;
+
+  static _Keys? open() {
+    if (!stdin.hasTerminal) return null;
+    final _Keys k = _Keys();
+    try {
+      k._sub = stdin.listen(k._q.addAll);
+    } catch (_) {
+      return null;
+    }
+    return k;
+  }
+
+  int? poll() => _q.isEmpty ? null : _q.removeFirst();
+
+  Future<int> wait() async {
+    while (true) {
+      final int? k = poll();
+      if (k != null) return k;
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+    }
+  }
+
+  Future<void> close() async => _sub?.cancel();
+}
+
+Future<void> preview(String name, List<List<List<bool>>> frames,
+    {required int fps, int loops = 2, required bool portrait}) async {
+  if (!stdout.hasTerminal) {
+    stderr.writeln('[!] --preview needs an interactive terminal; skipping '
+        '[$name] (stdout is redirected). Use --gif for a viewable preview.');
+    return;
+  }
+  if (frames.isEmpty) return;
+
+  // View grid: portrait effects transposed so they stand upright.
+  List<List<bool>> view(int i) => portrait ? transpose(frames[i]) : frames[i];
+  final int gh = view(0).length;
+  final int gw = view(0)[0].length;
+  final int termRows = (gh + 1) ~/ 2; // 2 terminal rows per LED row pair
+  final int boxHeight = termRows + 2;
+  final String border = '+${'-' * gw}+';
+
+  if (boxHeight + 2 > stdout.terminalLines) {
+    stderr.writeln('[!] Preview needs ${boxHeight + 2} terminal lines, this '
+        'one has ${stdout.terminalLines} - [$name] will scroll. Enlarge the '
+        'terminal or use --gif for a rotatable preview.');
+  }
+
+  final _Keys? keys = _Keys.open();
+  // Ctrl+C cancels the whole preview run: restore the terminal first.
+  final StreamSubscription<ProcessSignal> sigint =
+      ProcessSignal.sigint.watch().listen((_) {
+    keys?.poll();
+    stdout.write('$_reset$_showCursor\n[!] Preview cancelled.');
+    stdout.flush();
+    exit(130);
+  });
+
+  bool paused = false;
+  final String hint = keys != null
+      ? 'SPACE pause · n/b step · q next effect · Ctrl+C cancel all'
+      : 'Ctrl+C cancel all';
+  final String orientation =
+      portrait ? ' · portrait, hold badge vertically' : '';
+  print('\n=== [$name] (${frames.length} frames @ $fps FPS$orientation) — $hint ===');
+  stdout.write(_hideCursor + '\n' * boxHeight);
+  stdout.flush();
+
+  void draw(int idx) {
+    final String pauseTag = paused ? '  [PAUSED]' : '';
+    final List<String> lines = <String>[
+      '\x1b[${boxHeight}F$border  $name [${idx + 1}/${frames.length}]$pauseTag'
+    ];
+    final List<List<bool>> grid = view(idx);
+    for (int r = 0; r < gh; r += 2) {
+      final StringBuffer out = StringBuffer();
+      final bool lastOdd = (r + 1) >= gh;
+      for (int c = 0; c < gw; c++) {
+        final bool top = grid[r][c];
+        if (lastOdd) {
+          out.write('$_reset${top ? _redOn : _redOff}▀');
+        } else {
+          final bool bot = grid[r + 1][c];
+          if (top && bot) {
+            out.write('$_redOn█');
+          } else if (top && !bot) {
+            out.write('$_redOn$_bgOff▀');
+          } else if (!top && bot) {
+            out.write('$_redOn$_bgOff▄');
+          } else {
+            out.write('$_redOff$_bgOff·');
+          }
+        }
+      }
+      lines.add('|$out$_reset|');
+    }
+    lines.add(border);
+    stdout.write('${lines.join("\n")}\n');
+    stdout.flush();
+  }
+
+  final int frameMs = math.max(1, 1000 ~/ fps);
+
+  try {
+    for (int loop = 0; loop < loops; loop++) {
+      int idx = 0;
+      while (idx < frames.length) {
+        draw(idx);
+        if (keys == null) {
+          sleep(Duration(milliseconds: frameMs));
+          idx++;
+          continue;
+        }
+        if (!paused) {
+          // Wait out the frame period, waking early on a key press.
+          final int stop =
+              DateTime.now().millisecondsSinceEpoch + frameMs;
+          int? key;
+          while (key == null && DateTime.now().millisecondsSinceEpoch < stop) {
+            key = keys.poll();
+            if (key == null) {
+              sleep(const Duration(milliseconds: 5));
+            }
+          }
+          if (key == 32 /* space */) {
+            paused = true;
+            continue; // freeze: same frame stays on screen
+          }
+          if (key == 113 /* q */) {
+            return;
+          }
+          idx++;
+        } else {
+          final int key = await keys.wait();
+          if (key == 32) {
+            paused = false;
+          } else if (key == 110 || key == 46 || key == 13) {
+            // n . \r - step forward
+            idx = math.min(idx + 1, frames.length - 1);
+          } else if (key == 98 || key == 44) {
+            // b , - step back
+            idx = math.max(idx - 1, 0);
+          } else if (key == 113) {
+            return;
+          }
+        }
+      }
+    }
+  } finally {
+    await sigint.cancel();
+    await keys?.close();
+    stdout.write('$_reset$_showCursor');
+    stdout.flush();
+  }
+}
+
+// =============================================================================
+// USB flashing - delegation to the upstream lednamebadge flasher
+// =============================================================================
+void flashToBadge(
+    List<String> pngPaths, List<int> speeds, {required String python, required String flasher}) {
+  if (!File(flasher).existsSync()) {
+    stderr.writeln('[!] Flasher script not found at: $flasher');
+    stderr.writeln('    Setup: git clone https://github.com/fossasia/led-name-badge-ls32');
+    stderr.writeln('    next to this repo (or inside it), or pass --flasher '
+        '/path/to/led-badge-11x44.py / set \$LED_BADGE_FLASHER.');
+    exit(1);
+  }
+  final String modesArg = List.filled(pngPaths.length, '5').join(',');
+  final String speedsArg = speeds.join(',');
+
+  // Report real flash usage: 66 B per frame + 64 B header, padded to 64.
+  int totalFrames = 0;
+  for (final p in pngPaths) {
+    final img.Image? im = img.decodeImage(File(p).readAsBytesSync());
+    if (im == null || im.height != rows) {
+      stderr.writeln('[!] $p is ${im?.height ?? '?'}px tall, expected $rows');
+      exit(1);
+    }
+    totalFrames += im.width ~/ wFrame;
+  }
+  final int payload = totalFrames * bytesPerFrame;
+  final int padded = ((payload + flashHeaderBytes + 63) ~/ 64) * 64;
+  final int headroom = flashLimit - padded;
+  print('[*] Flash payload: $totalFrames frames x $bytesPerFrame B = $payload B '
+      '+ $flashHeaderBytes B header -> $padded B of $flashLimit B ($headroom B headroom)');
+  if (headroom < 0) {
+    stderr.writeln('[!] Payload is ${-headroom} bytes over the 8 KB flash '
+        'budget - the flasher will refuse to write. Re-run with --flash '
+        '(auto-budgeting) or fewer/shorter slots.');
+  }
+
+  final List<String> cmd = [
+    python,
+    flasher,
+    '-m',
+    modesArg,
+    '-s',
+    speedsArg,
+    ...pngPaths.map((p) => ':${File(p).absolute.path}:'),
+  ];
+  print('[*] Flashing ${pngPaths.length} slot(s) via USB:\n    ${cmd.join(' ')}');
+  final ProcessResult r = Process.runSync(cmd.first, cmd.sublist(1));
+  stdout.write(r.stdout);
+  stderr.write(r.stderr);
+  if (r.exitCode != 0) {
+    stderr.writeln(
+        '[!] Flasher exited with code ${r.exitCode} - badge NOT written.');
+    exit(r.exitCode);
+  }
+  print('[+] Badge flashed successfully!');
+}
