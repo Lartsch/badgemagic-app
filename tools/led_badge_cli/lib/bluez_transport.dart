@@ -117,16 +117,25 @@ class BadgeBle {
       return uu.any((u) => u.contains('fee0'));
     }
 
-    // Recency evidence: tryComplete() also needs the device reported at
-    // least twice, so ONE stale BlueZ cache re-emission (cached name + UUIDs
-    // re-listed without any fresh advertisement) can never complete the
-    // scan; a live badge is polled every 250 ms and confirms immediately.
-    final Map<String, int> reports = <String, int>{};
+    // LIVE-ADVERTISE evidence: BlueZ re-emits known devices' cached
+    // properties (name, fee0 services) when discovery starts, and our own
+    // 250 ms poll re-counts that same stale device forever — a report
+    // counter forges its own proof. Only one thing cannot be faked from
+    // cache: the RSSI value MOVING (fresh radio packets). rssi == 0 is
+    // BlueZ's "never measured this session" — never live. Field note:
+    // a phantom match once connected a silent badge and timed out.
+    final Map<String, int> firstRssi = <String, int>{};
+    bool liveAdvertisement(BlueZDevice d) {
+      final int r = d.rssi;
+      if (r == 0) return false;
+      final int baseline = firstRssi.putIfAbsent(d.address, () => r);
+      return r != baseline;
+    }
 
     void tryComplete() {
       if (completer.isCompleted) return;
       for (final d in client.devices) {
-        if (matches(d) && (reports[d.address] ?? 0) >= 2) {
+        if (matches(d) && liveAdvertisement(d)) {
           completer.complete(badgeOf(d));
           return;
         }
@@ -135,7 +144,6 @@ class BadgeBle {
 
     final Set<String> reported = <String>{};
     void report(BlueZDevice d) {
-      reports[d.address] = (reports[d.address] ?? 0) + 1;
       if (reported.add(d.address)) {
         final List<String> uu =
             d.uuids.map((u) => u.toString().toLowerCase()).toList();

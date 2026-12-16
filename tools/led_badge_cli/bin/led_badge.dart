@@ -460,7 +460,7 @@ Future<void> flashOverBle(List<List<String>> slotHex, List<int> speeds,
   try {
     final Future<DiscoveredBadge> pending = ble.scanForBadge(
       onWindowOpen: () => print('[*] Scanning - press the badge\'s '
-          'discover button NOW (it stays discoverable ~10 s)...'),
+          'discover button NOW (advertising comes in bursts)'),
     );
     final DiscoveredBadge badge = await pending;
     print('[+] Found: ${badge.name.isEmpty ? "(unnamed)" : badge.name} '

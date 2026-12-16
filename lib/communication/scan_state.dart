@@ -81,13 +81,23 @@ class ScanState extends NormalBleState {
   /// slip through on those platforms, but "guaranteed timeout" is the worse
   /// failure. The BlueZ cache re-emit happens at discovery start, so three
   /// reports from an absent device are unlikely.
+  /// True only for a [rssi] that has MOVED since this device's first
+  /// sighting — fresh radio packets are the one signal BlueZ's stale-public-
+  /// properties cache cannot forge (docs/BACKLOG.md T2).
+  /// * `rssi == null`: platform cannot report RSSI at all (web) — fall back
+  ///   to requiring repeated reports instead of blocking forever.
+  /// * `rssi == 0`: BlueZ's "never measured this session" — the device has
+  ///   never advertised here; waiting is correct, counting is not.
   static bool isLiveAdvertisement({
     required int report,
     required int? rssi,
     required int staleBaseline,
   }) {
-    if (rssi == null || rssi == 0) {
+    if (rssi == null) {
       return report >= 3;
+    }
+    if (rssi == 0) {
+      return false;
     }
     return report > 1 && rssi != staleBaseline;
   }
