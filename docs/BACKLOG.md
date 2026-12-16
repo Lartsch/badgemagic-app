@@ -50,7 +50,7 @@ Last updated: 2026-12-16
 
 ## Ship
 
-- ⬜ App post-wave hardware smoke — DONE ✅: 500/500, 66 ms/chunk, total 1:03 (2026-12-16 14:07), parity with CLI
+- ✅ App post-wave hardware smoke: 500/500, 66 ms/chunk, total 1:03 — parity with CLI (2026-12-16 14:07)
 
 (Ship rows are numbered H1–H4; bug-hunt findings below are prefixed **B** to avoid collision.)
 
