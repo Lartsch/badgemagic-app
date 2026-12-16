@@ -1,5 +1,8 @@
 # led-badge — standalone LED badge animation tool
 
+> **Installing on a new machine?** See [DEPENDENCIES.md](DEPENDENCIES.md)
+> for what you need (spoiler: one library + one udev call on Linux).
+
 The Dart replacement for `custom-animations/led_badge.py`. Lists, previews
 and exports all 69 animations, flashing via the upstream
 [led-name-badge-ls32](https://github.com/fossasia/led-name-badge-ls32)

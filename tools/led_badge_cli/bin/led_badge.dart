@@ -394,24 +394,13 @@ KERNEL=="hidraw*", ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5020", ATTRS{busn
 /// subsystem so a re-plug is not strictly required.
 Future<int> installUdev() async {
   const String dest = '/etc/udev/rules.d/99-led-badge-44x11.rules';
-  String rules = _kUdevRulesFallback;
-  String source = '<embedded fallback>';
-  for (final String candidate in const [
-    'led-name-badge-ls32/99-led-badge-44x11.rules',
-    'custom-animations/led-name-badge-ls32/99-led-badge-44x11.rules',
-  ]) {
-    final File f = File(candidate);
-    if (f.existsSync()) {
-      rules = f.readAsStringSync();
-      source = candidate;
-      break;
-    }
-  }
+  // Fully self-contained: the embedded copy below IS the source of truth
+  // (byte-identical to the upstream flasher repo's file) - installing the
+  // tool never depends on a source checkout being present.
   final File tmp =
       File('${Directory.systemTemp.path}/led-badge-udev.rules');
-  tmp.writeAsStringSync(rules);
-  print('[*] udev rules from: $source');
-  print('[*] Installing $dest (sudo may prompt)...');
+  tmp.writeAsStringSync(_kUdevRulesFallback);
+  print('[*] Writing embedded udev rules to $dest (sudo may prompt)...');
 
   // One shell so a single sudo password covers tee + udevadm; stdio
   // inherited so the prompt reaches your terminal.
