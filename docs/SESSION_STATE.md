@@ -58,12 +58,28 @@ MAY already show 197/197... verify. Bless remaining only after user approval.
 Both: no edits, no bless, no flash, no commit. Reports = frame-budget tables
 + SAFE-AS-IS vs NEED-FIXED. Apply fixes myself after they return.
 
-## Review queue (flashing one at a time, user says "next")
-DONE → ~~heartbeat 2.5~~ · ~~equalizer 4~~ · ~~raindrops~~→**2×+fix approved** ·
-~~fireworks~~ (just flashed, awaiting verdict)
-NEXT → wavecurl → rocket → fishing
-**MANDATORY AT END (user request): full re-flash of ALL animations for a
-final live pass.** After rocket's ignite fix lands + audits applied.
+## Review ordering (user's explicit rule — do NOT reorder or interleave)
+**Phase 1 — EVERY animation gets its OWN individual hardware check first.**
+Flash one at a time; user says "next". An animation counts checked only when
+user gives an explicit verdict on THAT animation. Audit-driven fixes RESET an
+animation to unchecked (must re-show it).
+
+Phase 1 status — individually checked ✅ / in queue ⬜ / (audit-affected ⇒
+re-check after fix):
+- ✅ fire (4×) — approved "4 is good!"
+- ✅ raindrops (2× + causal fix) — approved "looks good now"
+- ✅ heartbeat (2.5×) — speed approved; DETAIL still pending audit result
+- ✅ equalizer (4×) — speed approved; DETAIL still pending audit result
+- ⬜ fireworks (4×, flashed) — awaiting first verdict
+- ⬜ wavecurl (4×)
+- ⬜ rocket (4×) — must be FIXED first (ignite only 3.0f@4x), then shown
+- ⬜ fishing (_fshSpeedMult=4)
+- matrix = dial only (7→8), no generator change — still get a look if user wants
+
+**Phase 2 — ONLY AFTER all of Phase 1 are approved** (user's explicit rule):
+full re-flash of ALL animations, one after another, final live pass.
+Re-blessing + full green test suite happens at Phase 1 completion,
+NOT before.
 
 ## Unpushed (6 commits, origin/development)
 `7a3ab79` fx_review tool · `18d3236` flythrough→flythrough2 promotion ·
