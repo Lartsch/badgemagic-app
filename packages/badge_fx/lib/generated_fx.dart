@@ -1,4 +1,4 @@
-/// Registry of all 69 ports of `led_badge.py`'s `fx_*` generators.
+/// Registry of all 68 ports of `led_badge.py`'s `fx_*` generators.
 ///
 /// Every generator mirrors its Python source signature:
 ///
@@ -39,7 +39,6 @@ import 'fx_fireworks.dart';
 import 'fx_fireworks_portrait.dart';
 import 'fx_fishing.dart';
 import 'fx_flythrough.dart';
-import 'fx_flythrough2.dart';
 import 'fx_glitch.dart';
 import 'fx_gum.dart';
 import 'fx_heart_balloons.dart';
@@ -111,7 +110,6 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'tunnel': fxTunnel,
   'raypulse': fxRaypulse,
   'flythrough': fxFlythrough,
-  'flythrough2': fxFlythrough2,
   'twister': fxTwister,
   'dna': fxDna,
   'wave': fxWave,

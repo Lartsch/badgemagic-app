@@ -2,7 +2,7 @@
 """Generator for the custom animation (custom-fx) integration.
 
 Produces three things from the sibling `custom-animations/` repo:
-  1. test/fixtures/sprites/<id>.png     - golden spritesheet PNGs (all 69
+  1. test/fixtures/sprites/<id>.png     - golden spritesheet PNGs (all 68
                                           effects) read by the golden tests;
                                           NOT bundled into the app build.
   2. lib/badge_animation/custom/custom_fx_catalog.dart  (generated Dart catalog)

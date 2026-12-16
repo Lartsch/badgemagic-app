@@ -4,7 +4,6 @@ import 'package:badge_fx/fx_fireworks.dart';
 import 'package:badge_fx/fx_fireworks_portrait.dart';
 import 'package:badge_fx/fx_fishing.dart';
 import 'package:badge_fx/fx_flythrough.dart';
-import 'package:badge_fx/fx_flythrough2.dart';
 import 'package:badge_fx/fx_gum.dart';
 import 'package:badge_fx/fx_heart_balloons.dart';
 import 'package:badge_fx/fx_invaders.dart';
@@ -65,11 +64,6 @@ void main() {
   test('fx_flythrough matches Python golden (120 frames)', () {
     verifyAgainstGolden('flythrough', fxFlythrough(nFrames: 120),
         goldenFrames('test/fixtures/sprites/flythrough.png'));
-  });
-
-  test('fx_flythrough2 matches Python golden (120 frames)', () {
-    verifyAgainstGolden('flythrough2', fxFlythrough2(nFrames: 120),
-        goldenFrames('test/fixtures/sprites/flythrough2.png'));
   });
 
   test('fx_gum matches Python golden (120 frames)', () {

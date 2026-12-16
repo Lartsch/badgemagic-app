@@ -1,6 +1,6 @@
 name: badge_fx
 description: >-
-  Pure-Dart LED badge animation generators - all 69 effects of
+  Pure-Dart LED badge animation generators - all 68 effects of
   led_badge.py, pixel text renderer, RNG ports and frame packer shared
   between the Badge Magic app and the standalone CLI tool.
 publish_to: none

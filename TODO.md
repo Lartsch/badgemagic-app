@@ -31,7 +31,7 @@
   - `test/fixtures/py_random_vectors.txt` + `test/fixtures/numpy_rng_vectors.txt`
     → RNG reference dumps from the real interpreters.
   - `test/generated_fx_batch_*_test.dart` → 120-frame pixel-exact golden
-    comparisons per effect (69/69 currently green).
+    comparisons per effect (68/68 currently green).
 - Needed: a checklist/script "generator changed → regen goldens → run
   batches → patch affected Dart ports" (and how to handle NEW effects,
   renamed ids, changed defaults/speeds/categories).
@@ -44,7 +44,7 @@
 > A native (libusb) flash port stays optional/future - we deliberately
 > keep the upstream Python flasher as source of truth for transport.
 
-- All 69 effects are currently 1:1 ports of the Python goldens.
+- All 68 effects are currently 1:1 ports of the Python goldens.
 - Next: design/tune animations (or extend existing ones), decide whether
   they are developed in Python first and ported (golden flow supports this),
   or added directly in Dart with Dart-generated goldens.
