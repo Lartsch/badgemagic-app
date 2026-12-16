@@ -10,19 +10,22 @@ const int _ptCols = 11;
 const int _ptCx = 5;
 
 // _SAFE_STARS: suspended sparkle set, (x, y, cycles, phase0).
+//
+// Glitter reduction (user: "less sparkling in the overall water, but
+// some"): originally 12 stars = 3 permanently lit + 9 blinking at 50%
+// duty, i.e. 4-5 twinkles alive at any instant - read as glitter. Now 7
+// stars: all 3 static sediment cells kept (they don't twinkle) and only
+// the 4 blinkers remain, phases still spread so consecutive twinkles
+// never clump together. Roughly halves the dance with the same
+// suspended-sediment texture.
 const List<List<num>> _safeStars = <List<num>>[
+  <num>[6, 9, 0, 0.0], // static
+  <num>[8, 26, 0, 0.0], // static
+  <num>[9, 38, 0, 0.0], // static
   <num>[9, 2, 2, 0.2],
-  <num>[2, 5, 3, 0.15],
-  <num>[6, 9, 0, 0.0],
-  <num>[0, 13, 2, 0.78],
   <num>[10, 17, 3, 0.85],
-  <num>[4, 21, 2, 0.45],
-  <num>[8, 26, 0, 0.0],
   <num>[1, 29, 2, 0.62],
-  <num>[7, 33, 3, 0.2],
   <num>[3, 36, 2, 0.72],
-  <num>[9, 38, 0, 0.0],
-  <num>[1, 7, 3, 0.7],
 ];
 
 // Fish sprite: 7 wide x 3 tall, forked-tail silhouette.
