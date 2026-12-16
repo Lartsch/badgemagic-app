@@ -157,6 +157,15 @@ class BadgeScanProvider with ChangeNotifier {
   }
 
   List<String> getSelectedBadgeNames() {
-    return _badgeNames;
+    // Honor the active selection when there is one — the user picked this
+    // subset, and the scan must only match against it (docs/BACKLOG.md M6).
+    final selection = _selectedIndices
+        .where((index) => index >= 0 && index < _badgeNames.length)
+        .toList()
+      ..sort();
+    if (selection.isEmpty) {
+      return _badgeNames;
+    }
+    return [for (final index in selection) _badgeNames[index]];
   }
 }

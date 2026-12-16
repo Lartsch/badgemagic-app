@@ -19,6 +19,7 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../communication/connect_state.dart';
+import '../communication/scan_state.dart';
 import '../models/hardware_variant.dart';
 import '../others/byte_array_utils.dart';
 import '../others/globals.dart';
@@ -994,30 +995,58 @@ class SettingsScreenState extends State<SettingsScreen> {
     final completer = Completer<BleDevice?>();
     StreamSubscription<BleDevice>? subscription;
     Timer? timeoutTimer;
+    bool settled = false;
 
     final normalizedNames = allowedNames
         .map((e) => e.trim().toLowerCase())
         .where((e) => e.isNotEmpty)
         .toList();
 
+    // Stale-cache false-match guard, same rule as ScanState (see
+    // ScanState.isLiveAdvertisement — bluez re-emits known devices' cached
+    // properties at discovery start, docs/BACKLOG.md M5/H4).
+    final Map<String, int> reportCount = {};
+    final Map<String, int> firstRssi = {};
+
     Future<void> cleanup() async {
       timeoutTimer?.cancel();
       timeoutTimer = null;
-      await subscription?.cancel();
+      try {
+        await subscription?.cancel();
+      } catch (_) {}
       subscription = null;
       try {
-        await UniversalBle.stopScan();
+        await UniversalBle.stopScan().timeout(const Duration(seconds: 5));
       } catch (_) {}
     }
 
     subscription = UniversalBle.scanStream.listen(
       (device) async {
+        if (settled) return;
+
+        final String addr = device.deviceId;
+        final int report =
+            reportCount.update(addr, (v) => v + 1, ifAbsent: () => 1);
+        final int? rssi = device.rssi;
+        final int staleBaseline =
+            firstRssi.putIfAbsent(addr, () => rssi ?? -999);
+        final bool liveAdvertisement = ScanState.isLiveAdvertisement(
+          report: report,
+          rssi: rssi,
+          staleBaseline: staleBaseline,
+        );
+
         final matchesUuid = device.services.contains(serviceUuid);
         final deviceName = (device.name ?? "").trim().toLowerCase();
         final matchesName =
             mode == BadgeScanMode.any || normalizedNames.contains(deviceName);
 
         if (matchesUuid && matchesName) {
+          if (!liveAdvertisement) {
+            // Cached report(s) only — wait for a live advertisement.
+            return;
+          }
+          settled = true;
           await cleanup();
           if (!completer.isCompleted) {
             completer.complete(device);
@@ -1025,6 +1054,8 @@ class SettingsScreenState extends State<SettingsScreen> {
         }
       },
       onError: (Object error) async {
+        if (settled) return;
+        settled = true;
         await cleanup();
         if (!completer.isCompleted) {
           completer.completeError(error);
@@ -1033,6 +1064,8 @@ class SettingsScreenState extends State<SettingsScreen> {
     );
 
     timeoutTimer = Timer(const Duration(seconds: 10), () async {
+      if (settled) return;
+      settled = true;
       await cleanup();
       if (!completer.isCompleted) {
         completer.complete(null);
@@ -1042,13 +1075,19 @@ class SettingsScreenState extends State<SettingsScreen> {
     try {
       await UniversalBle.startScan(
         scanFilter: ScanFilter(withServices: [serviceUuid]),
-      );
+      ).timeout(const Duration(seconds: 5));
     } catch (e) {
-      await cleanup();
-      if (!completer.isCompleted) {
-        completer.completeError(e);
+      if (!settled) {
+        settled = true;
+        await cleanup();
+        if (!completer.isCompleted) {
+          completer.completeError(e);
+        }
       }
-      rethrow;
+      // Surface the error through the future instead of rethrowing: the
+      // completer is only awaited here, so a bare rethrow left its error
+      // unhandled while the cleanup above cancelled the timeout timer.
+      return completer.future;
     }
 
     return completer.future;

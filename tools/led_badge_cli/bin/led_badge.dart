@@ -19,7 +19,9 @@ import 'package:args/args.dart';
 import 'package:badge_fx/custom_fx.dart';
 import 'package:badge_fx/custom_fx_catalog.dart';
 import 'package:badge_fx/pixel_text.dart';
+import 'package:badge_protocol/badge_protocol.dart';
 import 'package:image/image.dart' as img;
+import 'package:led_badge_cli/bluez_transport.dart';
 import 'package:led_badge_cli/flash_buffer.dart';
 import 'package:led_badge_cli/native_usb.dart';
 
@@ -130,6 +132,21 @@ Future<void> main(List<String> argv) async {
         negatable: false,
         help:
             'Flash via the upstream python flasher instead (uses --python / --flasher)')
+    ..addFlag('ble',
+        negatable: false,
+        help:
+            'Flash over BLUETOOTH LE instead of USB: scan for the badge, then write (linux/bluez)')
+    ..addOption('ble-address',
+        valueHelp: 'MAC',
+        help: 'Target a specific badge MAC during --ble scanning')
+    ..addFlag('ble-fast',
+        negatable: false,
+        help:
+            'Speed mode for --ble: write Write-Without-Response chunks when the badge advertises support for it (falls back to the default acknowledged mode; inter-chunk pacing is off in every mode — see docs/BACKLOG.md S7)')
+    ..addFlag('scan',
+        negatable: false,
+        help:
+            'Discover badges over Bluetooth and list them (press the badge discover button when prompted)')
     ..addOption('speed', valueHelp: '1-8', help: 'Override badge playback speed (1-8)')
     ..addOption('python', valueHelp: 'PATH', help: 'Python for --flash-python (venv path), probed for pyusb')
     ..addOption('flasher', valueHelp: 'PATH', help: 'led-badge-11x44.py location for --flash-python')
@@ -158,6 +175,10 @@ Future<void> main(List<String> argv) async {
     exit(await installUdev());
   }
 
+  if (a['scan'] as bool) {
+    exit(await scanBadgesCli(address: a['ble-address'] as String?));
+  }
+
   if (a['help'] as bool) {
     print('Procedural Demoscene Generator & USB Flasher for 44x11 LED Badges\n');
     print(parser.usage);
@@ -184,10 +205,15 @@ Examples:
 
   final bool flashNative = a['flash'] as bool;
   final bool flashPython = a['flash-python'] as bool;
+  final bool flashBle = a['ble'] as bool;
+  if ((flashNative || flashPython) && flashBle) {
+    fail('--ble is its own transport - combine it with neither --flash '
+        'nor --flash-python.');
+  }
   if (flashNative && flashPython) {
     fail('--flash (native) and --flash-python are mutually exclusive.');
   }
-  final bool flashing = flashNative || flashPython;
+  final bool flashing = flashNative || flashPython || flashBle;
 
   // ---- resolve effects -----------------------------------------------------
   final List<String> resolved = selected.contains('all')
@@ -254,6 +280,7 @@ Examples:
   final List<int> flashSpeeds = [];
   final List<Uint8List> slotPayloads = [];
   final List<int> slotFrames = [];
+  final List<List<String>> slotHexSegments = [];
   int playlistPortraitCount = 0;
 
   for (final name in resolved) {
@@ -277,6 +304,7 @@ Examples:
       pngPaths.add(path);
       flashSpeeds.add(speed ?? fx.defaultSpeed);
       slotPayloads.add(hexSegmentsToBytes(packCustomFxHex(frames)));
+      slotHexSegments.add(packCustomFxHex(frames));
       slotFrames.add(frames.length);
     }
   }
@@ -315,9 +343,17 @@ Examples:
     slotPayloads
       ..clear()
       ..add(hexSegmentsToBytes(packCustomFxHex(playlistFrames)));
+    slotHexSegments
+      ..clear()
+      ..add(packCustomFxHex(playlistFrames));
     slotFrames
       ..clear()
       ..add(playlistFrames.length);
+  }
+
+  if (flashBle && !playlist && resolved.length > 1) {
+    fail('--ble currently supports ONE effect per run (or a --playlist) - '
+        'the app-proven BLE message is a single Mode.animation slot.');
   }
 
   if (flashNative) {
@@ -327,6 +363,9 @@ Examples:
       stderr.writeln('[!] ${e.message}');
       exit(1);
     }
+  } else if (flashBle) {
+    await flashOverBle(slotHexSegments, flashSpeeds,
+        fast: a['ble-fast'] as bool);
   } else if (flashPython) {
     flashToBadge(pngPaths, flashSpeeds,
         python: resolveFlashPython(explicit: a['python'] as String?),
@@ -371,11 +410,113 @@ Future<void> flashNativeBadge(List<Uint8List> payloads, List<int> speeds,
 }
 
 // =============================================================================
+// --scan / --ble (bluez transport, lib/bluez_transport.dart)
+// =============================================================================
+
+/// `led-badge --scan`: list badges advertising the transfer service.
+Future<int> scanBadgesCli({String? address}) async {
+  print('[*] Opening Bluetooth (bluetoothd/bluez)...');
+  BadgeBle ble;
+  try {
+    ble = await BadgeBle.open();
+  } on BleTransportException catch (e) {
+    stderr.writeln('[!] $e');
+    return 1;
+  }
+  try {
+    print('[*] Scanning for badges (service fee0)...');
+    late final Future<DiscoveredBadge> found;
+    found = ble.scanForBadge(
+      address: address,
+      onWindowOpen: () => print(
+          '[*] Window open (25s). Press the badge\'s discover button NOW...'),
+    );
+    final DiscoveredBadge badge = await found;
+    print('[+] Found: ${badge.name.isEmpty ? "(unnamed)" : badge.name}  '
+        '${badge.address}  rssi=${badge.rssi}');
+    print('[+] Flash it with: led-badge <effect> --ble  '
+        '(press discover again when prompted)');
+    return 0;
+  } on BleTransportException catch (e) {
+    stderr.writeln('[!] $e');
+    return 1;
+  } finally {
+    await ble.close();
+  }
+}
+
+/// `led-badge <effect> --ble`: app-proven message format
+/// (Message -> Data -> 16-byte chunks) written over GATT.
+Future<void> flashOverBle(List<List<String>> slotHex, List<int> speeds,
+    {bool fast = false}) async {
+  print('[*] Opening Bluetooth (bluetoothd/bluez)...');
+  BadgeBle ble;
+  try {
+    ble = await BadgeBle.open();
+  } on BleTransportException catch (e) {
+    stderr.writeln('[!] $e');
+    exit(1);
+  }
+  try {
+    final Future<DiscoveredBadge> pending = ble.scanForBadge(
+      onWindowOpen: () => print('[*] Scanning - press the badge\'s '
+          'discover button NOW (it stays discoverable ~10 s)...'),
+    );
+    final DiscoveredBadge badge = await pending;
+    print('[+] Found: ${badge.name.isEmpty ? "(unnamed)" : badge.name} '
+        '${badge.address} (rssi ${badge.rssi})');
+
+    // Build the exact message the app sends: one Mode.animation message
+    // per slot, packed by the shared badge_protocol converter.
+    final List<Message> messages = <Message>[];
+    for (int i = 0; i < slotHex.length; i++) {
+      final int lvl = (speeds[i]).clamp(1, 8);
+      messages.add(Message(
+        text: slotHex[i],
+        mode: Mode.animation,
+        speed: Speed.values[lvl - 1],
+        flash: false,
+        marquee: false,
+      ));
+    }
+    final List<List<int>> chunks =
+        DataToByteArrayConverter().convert(Data(messages: messages));
+    print('[*] Flashing ${slotHex.length} slot(s) over BLE: '
+        '${chunks.length} chunks x 16 B '
+        '(${chunks.length * 16} B total)...');
+
+    await ble.writeChunks(
+      badge,
+      chunks: chunks,
+      fast: fast,
+      onProgress: (sent, total) {
+        if (sent % 16 == 0 || sent == total) {
+          stdout.write('\r[*] written $sent/$total chunks ');
+        }
+      },
+    );
+    stdout.writeln('');
+    print('[+] Badge flashed successfully over BLE!');
+  } on BleTransportException catch (e) {
+    stderr.writeln('[!] $e');
+    exit(1);
+  } catch (e) {
+    stderr.writeln('[!] BLE transfer failed: $e');
+    exit(1);
+  } finally {
+    await ble.close();
+  }
+}
+
+// =============================================================================
 // --install-udev
 // =============================================================================
 
 /// Upstream rules file (led-name-badge-ls32/99-led-badge-44x11.rules),
 /// embedded so the command works even outside a source checkout.
+/// Byte-identical to upstream - deliberately NOT edited; the desktop
+/// app's HID permission strategy is "run as root" for now (upstream's
+/// own FIXME on the hidraw line applies).
 const String _kUdevRulesFallback = '''
 #
 # Debian/Ubuntu:
@@ -410,7 +551,8 @@ Future<int> installUdev() async {
       '-c',
       'sudo tee "\$1" < "\$2" >/dev/null && '
           'sudo udevadm control --reload-rules && '
-          'sudo udevadm trigger --subsystem-match=usb',
+          'sudo udevadm trigger --subsystem-match=usb && '
+          'sudo udevadm trigger --subsystem-match=hidraw',
       'sh',
       dest,
       tmp.path,

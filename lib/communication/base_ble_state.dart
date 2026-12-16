@@ -32,26 +32,30 @@ abstract class RetryBleState extends BleState {
   @override
   Future<BleState?> process() async {
     int attempt = 0;
-    Exception? lastException;
+    Exception? firstException;
+    String failureMessage = l10n.unknownError;
 
     while (attempt < _maxRetries) {
       try {
         return await processState();
       } on Exception catch (e) {
         logger.e(e);
-        lastException = e;
+        // Keep the FIRST real exception: it carries the actual cause, while
+        // later attempts tend to surface generic wrappers (docs/BACKLOG.md
+        // M11).
+        firstException ??= e;
         attempt++;
         if (attempt < _maxRetries) {
           logger.d("Retrying ($attempt/$_maxRetries)...");
         } else {
-          logger.e("Max retries reached. Last exception: $lastException");
-          lastException = Exception(l10n.transferFailed);
+          logger.e("Max retries reached. Original exception: $firstException");
+          final detail =
+              firstException.toString().replaceFirst('Exception: ', '').trim();
+          failureMessage = detail.isNotEmpty ? detail : l10n.transferFailed;
         }
       }
     }
 
-    return CompletedState(
-        isSuccess: false,
-        message: lastException?.toString() ?? l10n.unknownError);
+    return CompletedState(isSuccess: false, message: failureMessage);
   }
 }

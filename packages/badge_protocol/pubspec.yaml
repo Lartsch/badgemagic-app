@@ -1,0 +1,10 @@
+name: badge_protocol
+description: >-
+  Pure-Dart wire protocol for LED badges - the message/mode/speed model,
+  the "wang" buffer converter and the BLE service/characteristic UUIDs,
+  shared between the Badge Magic app and the standalone CLI tool.
+publish_to: none
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+resolution: workspace

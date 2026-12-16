@@ -607,7 +607,15 @@ class _HomeScreenState extends State<HomeScreen>
                         final state =
                             NgCommandState(device: device, command: cmd);
                         final res = await state.process();
-                        if (res != null) debugPrint(msg);
+                        // NormalBleState folds failures into a failed
+                        // CompletedState instead of returning null, so a
+                        // bare `res != null` logged success even when the
+                        // command was rejected by the badge.
+                        if (res is CompletedState && res.isSuccess) {
+                          debugPrint(msg);
+                        } else if (res is CompletedState) {
+                          ToastUtils().showErrorToast(res.message);
+                        }
                       } catch (e) {
                         ToastUtils().showErrorToast(
                             e.toString().replaceAll("Exception: ", ""));
@@ -992,6 +1000,10 @@ class _HomeScreenState extends State<HomeScreen>
     bleDialogController.update(
         BleDialogStatus.searching, l10n.searchingDeviceBLE);
 
+    // The dialog can already be dismissed when an error surfaces (Cancel was
+    // pressed, or the OK button raced us), so remember its life instead of
+    // blindly popping whatever is on top after the delay.
+    bool dialogOpen = true;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -1017,7 +1029,7 @@ class _HomeScreenState extends State<HomeScreen>
           },
         );
       },
-    );
+    ).whenComplete(() => dialogOpen = false);
 
     try {
       return await animationProvider.handleAnimationTransfer(
@@ -1035,7 +1047,7 @@ class _HomeScreenState extends State<HomeScreen>
         l10n.unknownError,
       );
       await Future.delayed(const Duration(milliseconds: 2000));
-      if (context.mounted) {
+      if (context.mounted && dialogOpen) {
         Navigator.of(context).pop();
       }
     }

@@ -66,6 +66,22 @@ The native open sequence mirrors python's - kernel driver detached
 (or `$LED_BADGE_PYTHON`, or your own `--python`). Use `--python` to point
 at any venv.
 
+### Bluetooth
+
+`--scan` finds badges over BLE, `--ble` flashes them over BLE (BlueZ/D-Bus):
+
+```sh
+led-badge --scan                     # shows name / MAC / rssi
+led-badge plasma --ble               # scan + connect + GATT write
+led-badge twister -t 'hi' --ble --ble-address 5C:53:10:B7:AD:41
+```
+
+Put the badge into discover mode when prompted (button on the back). Needs
+`bluez` + a running `bluetooth.service` - see
+[DEPENDENCIES.md](DEPENDENCIES.md#5-bluetooth---scan----ble). The write
+timing mirrors the app's transfer exactly: write-with-response, 3 retries
+per 16-byte chunk, 120 ms between chunks.
+
 ## Verification
 
 A CLI-generated spritesheet is pixel-identical to the Python-generated

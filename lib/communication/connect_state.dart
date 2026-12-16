@@ -10,6 +10,7 @@ import 'package:badgemagic/view/widgets/ble_progress_dialog.dart';
 import 'package:badgemagic/view/widgets/ble_progress_dialog_controller.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'base_ble_state.dart';
+import 'scan_state.dart';
 import 'transfer_cancellation.dart';
 
 class ConnectState extends RetryBleState {
@@ -29,16 +30,34 @@ class ConnectState extends RetryBleState {
   @override
   Future<BleState?> processState() async {
     final deviceId = scanResult.deviceId;
+
+    // Cancel must abort before any radio work and before the PIN dialog can
+    // pop minutes later. Returning (not throwing) keeps RetryBleState from
+    // retrying a cancelled connection (docs/BACKLOG.md H2). The bounds below
+    // are tight on purpose: the 60 s defaults made a dead badge cost a ~3 min
+    // spinner across the 3 retries (docs/BACKLOG.md M10).
+    if (cancellation.isCancelled) {
+      return CompletedState(
+          isSuccess: false, message: l10n.transferCanceledByUser);
+    }
+
     try {
       try {
-        await UniversalBle.disconnect(deviceId);
+        await UniversalBle.disconnect(deviceId,
+            timeout: const Duration(seconds: 15));
         logger.d("Pre-emptive disconnect for clean state");
         await Future.delayed(const Duration(seconds: 1));
       } catch (_) {
         logger.d("No existing connection to disconnect");
       }
 
-      await UniversalBle.connect(deviceId);
+      if (cancellation.isCancelled) {
+        return CompletedState(
+            isSuccess: false, message: l10n.transferCanceledByUser);
+      }
+
+      await UniversalBle.connect(deviceId,
+          timeout: const Duration(seconds: 15));
 
       final connectionState = await UniversalBle.getConnectionState(deviceId);
 
@@ -54,6 +73,11 @@ class ConnectState extends RetryBleState {
       if (manager is RawDataTransferManager) {
         final rawManager = manager as RawDataTransferManager;
         if (rawManager.pin.isEmpty) {
+          if (cancellation.isCancelled) {
+            // Never show the PIN dialog once the user has cancelled.
+            return CompletedState(
+                isSuccess: false, message: l10n.transferCanceledByUser);
+          }
           if (!context.mounted) {
             throw Exception("Context no longer valid for PIN dialog");
           }
@@ -76,15 +100,21 @@ class ConnectState extends RetryBleState {
       );
       return await writeState.process();
     } catch (e) {
-      bleDialogController.update(BleDialogStatus.error, l10n.connexionFailed);
+      if (!cancellation.isCancelled) {
+        bleDialogController.update(BleDialogStatus.error, l10n.connexionFailed);
+      }
       rethrow;
     }
   }
 
   static Future<void> stopAllBleOperations() async {
     WriteState.cancelTransfer();
+    // Settle an in-flight ScanState right away: without this the dead scan
+    // outlived the popped dialog, timed out, and its retry chain could pop a
+    // PIN dialog minutes later (docs/BACKLOG.md H2).
+    ScanState.settleActiveScan();
     try {
-      await UniversalBle.stopScan();
+      await UniversalBle.stopScan().timeout(const Duration(seconds: 5));
     } catch (_) {}
   }
 }

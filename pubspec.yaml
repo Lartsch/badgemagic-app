@@ -20,7 +20,9 @@ version: 1.0.0+1
 
 workspace:
   - packages/badge_fx
+  - packages/badge_protocol
   - tools/led_badge_cli
+
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -35,6 +37,8 @@ environment:
 dependencies:
   badge_fx:
     path: packages/badge_fx
+  badge_protocol:
+    path: packages/badge_protocol
   led_badge_cli:
     path: tools/led_badge_cli
   flutter:

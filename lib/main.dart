@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:badgemagic/constants.dart';
@@ -6,6 +7,8 @@ import 'package:badgemagic/providers/font_provider.dart';
 import 'package:badgemagic/providers/badge_scan_provider.dart';
 import 'package:badgemagic/providers/service_locator.dart';
 import 'package:badgemagic/providers/inline_image_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:universal_ble/universal_ble.dart';
 import 'package:badgemagic/providers/speed_dial_provider.dart';
 import 'package:badgemagic/providers/usb_transfer_provider.dart';
 import 'package:badgemagic/theme/app_radius.dart';
@@ -29,6 +32,16 @@ import 'package:badgemagic/others/localization_service.dart';
 Future<void> main() async {
   setupLocator();
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (!kIsWeb && Platform.isLinux) {
+    // Linux/BlueZ quirk on some adapters (e.g. Intel AX211): the badge's
+    // first Exchange-MTU response can be lost to an ACL framing collision
+    // with the LE 2M PHY switch, so service resolution only recovers via
+    // bluez's ~30 s ATT transaction retry. universal_ble's default 10 s
+    // command bound aborts discoverServices long before that
+    // ("couldn't resolve services").
+    UniversalBle.timeout = const Duration(seconds: 45);
+  }
 
   final localizationService = getIt<LocalizationService>();
   getIt.registerLazySingleton<BleDialogController>(() => BleDialogController());

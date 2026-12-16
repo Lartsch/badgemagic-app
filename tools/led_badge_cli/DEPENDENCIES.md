@@ -73,6 +73,28 @@ Not needed for anything else:
   [led-name-badge-ls32](https://github.com/fossasia/led-name-badge-ls32))
   - or `--flasher /path/to/led-badge-11x44.py`
 
+### 5. Optional: Bluetooth (`--scan` / `--ble`)
+
+BLE flashing talks to **BlueZ over D-Bus** — no python, no extra
+libraries, but the BlueZ daemon must be installed *and running*:
+
+```sh
+sudo apt install bluez            # Debian/Ubuntu (usually preinstalled)
+sudo systemctl enable --now bluetooth
+```
+
+Check: `bluetoothctl list` should print your controller. Then:
+
+```sh
+led-badge --scan                   # find badges (press discover when prompted)
+led-badge marquee -t 'HI' --ble   # flash over BLE
+```
+
+A desktop Bluetooth applet such as Blueman can interfere with the
+connection — close it if transfers flake out. If service discovery
+stalls repeatedly on your adapter, USB `--flash` remains the reliable
+path.
+
 ### Quick symptom guide
 
 | You see… | It means… | Fix |
@@ -82,6 +104,10 @@ Not needed for anything else:
 | `LIBUSB_ERROR_BUSY` / "interface is busy" | another program or the kernel has the device | close other flash tools, unplug/replug |
 | `No badge found (416:5020)` | not plugged in | check the cable |
 | `No python with the flash dependency (pyusb)` | only `--flash-python` needs this | `pip install pyusb` or use plain `--flash` |
+| `Cannot reach the Bluetooth daemon` | `bluetooth.service` not running | `sudo systemctl enable --now bluetooth` |
+| `No Bluetooth adapter` / `powered off` | no controller visible | attach one (VM: Removable Devices), `bluetoothctl power on`, check `rfkill` |
+| `No badge found in 25s` (BLE) | badge not advertising | press the badge's discover button while scanning |
+| `le-connection-abort-by-local` (BLE) | instant re-connect rejected | wait a few seconds, re-run; close Blueman-like applets |
 
 ---
 

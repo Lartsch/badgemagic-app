@@ -99,15 +99,19 @@ class BadgeMessageProvider {
   Future<CompletedState?> transferData(
     DataTransferManager manager, {
     BuildContext? context,
+    TransferCancellation? cancellation,
   }) async {
-    final cancellation = TransferCancellation.startNew();
+    // Callers with a multi-attempt retry chain share one token across the
+    // attempts; standalone calls mint a fresh one (which also supersedes —
+    // and thereby cancels — any stale chain still holding the old token).
+    final token = cancellation ?? TransferCancellation.startNew();
     deviceManager = manager;
     final scanProvider = context != null
         ? Provider.of<BadgeScanProvider>(context, listen: false)
         : null;
 
     final BleState initialState = ScanState(
-        cancellation: cancellation,
+        cancellation: token,
         manager: manager,
         mode: scanProvider?.mode ?? BadgeScanMode.any,
         allowedNames: scanProvider?.getSelectedBadgeNames() ?? <String>[],
@@ -207,13 +211,29 @@ class BadgeMessageProvider {
 
     if (usePin) {
       const maxAttempts = 3;
+      // One token for the whole retry chain: TransferCancellation.startNew
+      // supersedes whatever was active before, so per-attempt tokens made a
+      // stale chain permanently uncancellable (docs/BACKLOG.md H2).
+      final chainCancellation = TransferCancellation.startNew();
       for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (chainCancellation.isCancelled) {
+          // Cancelled (or a newer transfer superseded this chain) before the
+          // attempt started — stop instead of running a silent background
+          // scan that can pop a PIN dialog minutes later.
+          if (!chainCancellation.superseded) {
+            bleDialogController.update(
+                BleDialogStatus.error, l10n.transferCanceledByUser);
+          }
+          return null;
+        }
+
         final combinedManager =
             RawDataTransferManager(pin: savedPin ?? '', textData: data);
 
         CompletedState? result;
         try {
-          result = await transferData(combinedManager, context: context);
+          result = await transferData(combinedManager,
+              context: context, cancellation: chainCancellation);
         } catch (e) {
           logger.e("Transfer attempt $attempt failed with exception: $e");
           result = null;
@@ -230,9 +250,13 @@ class BadgeMessageProvider {
         savedPin = null;
         isHardwareUnlocked = false;
 
-        if (combinedManager.cancelledByUser) {
-          bleDialogController.update(
-              BleDialogStatus.error, l10n.transferCanceledByUser);
+        if (combinedManager.cancelledByUser || chainCancellation.isCancelled) {
+          // A superseded chain backs off silently: the dialog now belongs to
+          // the transfer the user started after us.
+          if (!chainCancellation.superseded) {
+            bleDialogController.update(
+                BleDialogStatus.error, l10n.transferCanceledByUser);
+          }
           return null;
         }
         if (attempt < maxAttempts) {

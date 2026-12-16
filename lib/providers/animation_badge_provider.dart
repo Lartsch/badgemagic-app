@@ -34,7 +34,11 @@ import 'package:badgemagic/badge_effect/badge_effect_abstract.dart';
 import 'package:badgemagic/badge_effect/flash_effect.dart';
 import 'package:badgemagic/badge_effect/invert_led_effect.dart';
 import 'package:badgemagic/badge_effect/marquee_effect.dart';
+import 'package:get_it/get_it.dart';
 import 'package:badgemagic/constants.dart';
+import 'package:badgemagic/l10n/app_localizations.dart';
+import 'package:badgemagic/others/localization_service.dart';
+import 'package:badgemagic/others/toast_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:badgemagic/badge_animation/ani_equalizer.dart';
 import 'package:badgemagic/badge_animation/ani_cycle.dart';
@@ -544,6 +548,9 @@ class AnimationBadgeProvider extends ChangeNotifier {
     return transferResult;
   }
 
+  AppLocalizations get l10n =>
+      GetIt.instance.get<LocalizationService>().l10n;
+
   Future<void> sendDirectLegacyUpdate({
     required String text,
     required dynamic badgeData,
@@ -555,6 +562,8 @@ class AnimationBadgeProvider extends ChangeNotifier {
     if (!_isNgConnected || _ngDevice == null) return;
 
     final String? deviceId = _ngDevice?.deviceId;
+    int sentChunks = 0;
+    int totalChunks = 0;
 
     try {
       final data = await badgeData.generateData(
@@ -569,6 +578,7 @@ class AnimationBadgeProvider extends ChangeNotifier {
 
       final DataTransferManager temporaryManager = DataTransferManager(data);
       List<List<int>> dataChunks = await temporaryManager.generateDataChunk();
+      totalChunks = dataChunks.length;
 
       logger.d(
           "Next-Gen Channel: Starting writing legacy packets on active link");
@@ -582,12 +592,23 @@ class AnimationBadgeProvider extends ChangeNotifier {
           Uint8List.fromList(chunk),
           withoutResponse: false,
         );
+        sentChunks++;
         await Future.delayed(const Duration(milliseconds: 50));
       }
 
-      logger.i("Next-Gen Channel: Badge updated successfully via direct flow!");
+      if (sentChunks == totalChunks) {
+        logger.i(
+            "Next-Gen Channel: Badge updated successfully via direct flow!");
+      } else {
+        // Link dropped mid-loop: report the shortfall instead of staying silent.
+        logger.e("Next-Gen direct update stopped early: wrote "
+            "$sentChunks/$totalChunks chunks");
+        ToastUtils().showErrorToast(l10n.transferFailed);
+      }
     } catch (e) {
-      logger.e("Error during direct Next-Gen update: $e");
+      logger.e("Error during direct Next-Gen update: $e "
+          "(chunk $sentChunks/$totalChunks written)");
+      ToastUtils().showErrorToast(l10n.transferFailed);
     }
   }
 
