@@ -10,7 +10,6 @@
 /// FONT_5X7 = {...}        # 95 glyphs, 0x20..0x7E, 5 bytes each (column-major)
 /// ICONS_7X7 = {...}       # 20 emoji, 7 bytes each
 /// SHORTCODES = {...}      # ':code:' -> emoji
-/// def expand_shortcodes(text): ...
 /// def render_pixel_text(text): ...   # -> bool array shaped (7, W)
 /// def fit_text(msg, max_width): ...  # -> (bitmap, cropped_text)
 /// def clamp_text_for_effect(name, text): ...
@@ -243,10 +242,11 @@ const Map<String, List<int>> font5x7 = <String, List<int>>{
 /// Each entry is 7 bytes (rows); the renderer decodes bit 6 down to bit 0 as
 /// columns left-to-right.
 ///
-/// Role since emoji unification: renders the raw emoji CHARS inside effect
-/// default texts (`38C3 \u{1F680} ...`) and `:shortcode:` expansions. The
-/// PICKER's emojis are ordinary `pixel_*.svg` clipart vectors (single id
-/// family) — this table is retired together with shortcodes by E2.
+/// Role since emoji unification: renders raw emoji CHARS (effect default
+/// texts like `38C3 \u{1F680} ...`, or text the user pasted directly).
+/// `:shortcode:` expansion was retired (E2, 2026-12-17) in favour of the
+/// app-style `<<id>>`; the PICKER's emojis are ordinary `pixel_*.svg`
+/// clipart vectors (single id family).
 const Map<String, List<int>> icons7x7 = <String, List<int>>{
   '\u{1F680}': <int>[0x08, 0x1C, 0x3E, 0x3E, 0x7F, 0x1C, 0x22], // :rocket:
   '\u{2764}': <int>[0x36, 0x7F, 0x7F, 0x7F, 0x3E, 0x1C, 0x08], // :heart:
@@ -293,48 +293,12 @@ void registerRuntimeEmojiIcons(Map<String, List<List<bool>>> icons) {
   _runtimeEmojiIcons = icons;
 }
 
-/// `:shortcode:` -> emoji replacements (insertion order preserved, matching
-/// the Python dict that `expand_shortcodes` iterates).
-const Map<String, String> shortcodes = <String, String>{
-  ':rocket:': '\u{1F680}',
-  ':heart:': '\u{2764}',
-  ':skull:': '\u{1F480}',
-  ':invader:': '\u{1F47E}',
-  ':fire:': '\u{1F525}',
-  ':zap:': '\u{26A1}',
-  ':smile:': '\u{1F642}',
-  ':cool:': '\u{1F60E}',
-  ':linux:': '\u{1F427}',
-  ':tux:': '\u{1F427}',
-  ':beer:': '\u{1F37A}',
-  ':coffee:': '\u{2615}',
-  ':music:': '\u{1F3B5}',
-  ':star:': '\u{2B50}',
-  ':robot:': '\u{1F916}',
-  ':nuke:': '\u{2622}',
-  ':cat:': '\u{1F431}',
-  ':wifi:': '\u{1F4E1}',
-  ':radar:': '\u{1F4E1}',
-  ':lock:': '\u{1F512}',
-  ':key:': '\u{1F511}',
-  ':bug:': '\u{1F41B}',
-};
+/// Inter-glyph spacer column (one blank column between glyphs of any
+/// source: font, icon or runtime registry entry).
+const List<bool> _spacer =
+    <bool>[false, false, false, false, false, false, false];
 
-const List<bool> _spacer = <bool>[false, false, false, false, false, false, false];
-
-/// Effect helper `expand_shortcodes`: replace every `:code:` with
-/// its emoji, then strip every U+FE0F variation selector.
-String expandShortcodes(String text) {
-  String out = text;
-  shortcodes.forEach((String code, String emoji) {
-    out = out.replaceAll(code, emoji);
-  });
-  return out.replaceAll('\u{FE0F}', '');
-}
-
-/// Effect helper `render_pixel_text`.
-///
-/// Renders 5x7 ASCII text mixed with 7x7 pixel emojis/shortcodes into a
+/// Renders 5x7 ASCII text mixed with 7x7 pixel emojis into a
 /// 7-row bool matrix:
 ///  * ASCII glyphs are 5 columns + 1 spacer column (each byte of the glyph is
 ///    one column, LSB-first = top row),
@@ -347,7 +311,10 @@ String expandShortcodes(String text) {
 /// Space characters: only the banner-effects' padding relies on width, the
 /// glyph itself is blank either way.
 PixelText renderPixelText(String text) {
-  final String source = expandShortcodes(text);
+  // `:shortcode:` expansion retired (E2: app-style `<<id>>` only).
+  // U+FE0F stripping survives - it is raw-emoji hygiene, not syntax:
+  // typed ❤️ must key off icons7x7's bare codepoint.
+  final String source = text.replaceAll('\u{FE0F}', '');
   final List<List<bool>> cols = <List<bool>>[];
   final List<TallGlyph> tall = <TallGlyph>[];
 

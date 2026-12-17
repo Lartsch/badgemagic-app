@@ -7,3 +7,9 @@ publish_to: none
 environment:
   sdk: ^3.14.0
 resolution: workspace
+
+dependencies:
+  # Pure-Dart OT/TTF parser: the CLI rasterises the app's selectable fonts
+  # (F4, on-demand download/cache) WITHOUT Flutter/Skia, so glyph outlines
+  # and advances must come from somewhere web-safe.
+  glyph_path: ^2.0.1

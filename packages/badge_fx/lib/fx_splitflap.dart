@@ -49,7 +49,7 @@ const int _h = 11;
 List<List<List<bool>>> fxSplitflap({required int nFrames, String? text}) {
   final PyRandom rng = PyRandom(3838);
   final String raw =
-      expandShortcodes((text == null || text.isEmpty) ? '38C3 \u{1F47E}' : text);
+      ((text == null || text.isEmpty) ? '38C3 \u{1F47E}' : text).replaceAll('\u{FE0F}', '');
   // Python `list(raw)` splits into CODE POINTS — mirror with `runes`.
   List<String> chars = <String>[
     for (final int rune in raw.runes) String.fromCharCode(rune),

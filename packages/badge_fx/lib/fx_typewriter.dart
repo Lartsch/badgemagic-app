@@ -51,7 +51,7 @@ const int _h = 11;
 /// ```
 List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
   final String raw =
-      expandShortcodes((text == null || text.isEmpty) ? 'ROOT@38C3:~#' : text);
+      ((text == null || text.isEmpty) ? 'ROOT@38C3:~#' : text).replaceAll('\u{FE0F}', '');
   // Python `list(raw)` splits into CODE POINTS — mirror with `runes`, so one
   // 2-code-unit emoji counts as a single glyph.
   final List<String> chars = <String>[

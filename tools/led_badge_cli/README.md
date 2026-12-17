@@ -25,7 +25,6 @@ the target machine. Development runs use `dart run tools/led_badge_cli/bin/led_b
 
 ```sh
 led-badge --list                                 # 67 effects, speeds, descriptions
-led-badge --shortcodes                           # emoji shortcodes for --text
 led-badge flythrough fire --preview              # in-terminal LED simulator
 led-badge marquee -t '38C3 🚀' --gif             # + scaled GIF export
 led-badge plasma --outdir out_badge              # spritesheet PNG(s), 48px stride

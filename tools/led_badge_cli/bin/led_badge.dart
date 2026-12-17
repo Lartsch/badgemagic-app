@@ -2,7 +2,7 @@
 // Standalone terminal tool for the Badge Magic LED animations.
 //
 //Same CLI surface the retired python tool offered:
-// (list, shortcodes, preview, PNG/GIF export, playlist, flash) but the
+// (list, preview, PNG/GIF export, playlist, flash) but the
 // effect core comes from the shared `badge_fx` package - the exact code
 // the app bundles - so Python is only needed for flashing, delegated to
 // the upstream led-name-badge-ls32 flasher exactly like the old tool did.
@@ -16,9 +16,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:args/args.dart';
+import 'package:badge_fx/clipart_glyph.dart';
+import 'package:badge_fx/font_specs.dart';
 import 'package:badge_fx/custom_fx.dart';
 import 'package:badge_fx/custom_fx_catalog.dart';
 import 'package:badge_fx/pixel_text.dart';
+
+import 'package:led_badge_cli/badge_fonts.dart';
+import 'package:glyph_path/glyph_path.dart';
 import 'package:badge_protocol/badge_protocol.dart';
 import 'package:image/image.dart' as img;
 import 'package:led_badge_cli/bluez_transport.dart';
@@ -90,7 +95,8 @@ Future<void> main(List<String> argv) async {
   final ArgParser parser = ArgParser()
     ..addFlag('list', abbr: 'l',
         help: 'List all effects, their default speed & descriptions')
-    ..addFlag('shortcodes', help: 'List all supported emoji shortcodes')
+    ..addFlag('fonts', negatable: false,
+        help: 'List all --font families (downloaded on demand + cached, never pre-shipped)')
     ..addOption('frames',
         valueHelp: 'N',
         help:
@@ -102,7 +108,13 @@ Future<void> main(List<String> argv) async {
         abbr: 't',
         valueHelp: 'TEXT',
         help:
-            'Custom text/emojis for [TEXT] effects. Each effect has its own length budget; overshooting text is trimmed, never rejected')
+            'Custom text for [TEXT] effects. App-style <<id>> inserts bundled clipart (e.g. -t "Hi<<160>>"); unknown ids drop. Each effect has its own length budget; overshooting text is trimmed, never rejected')
+    ..addOption('font',
+        valueHelp: 'FAMILY',
+        help: 'Font family for [TEXT] effects, exactly as the app selector offers: '
+            '${badgeFontSpecs.map((BadgeFontSpec f) => f.family).join(", ")}. '
+            'Downloaded on demand + cached under \${LED_BADGE_CACHE:-~/.cache/led-badge/fonts} on first use '
+            '(never pre-shipped, like the app). Default: Pixel 5x7')
     ..addOption('outdir',
         valueHelp: 'DIR',
         defaultsTo: 'out_badge',
@@ -153,7 +165,23 @@ Future<void> main(List<String> argv) async {
             'Install udev rules granting user access to the badge (needs sudo), then reload udev')
     ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help');
 
-  final ArgResults a = parser.parse(argv);
+  final ArgResults a;
+  try {
+    a = parser.parse(argv);
+  } on ArgParserException catch (e) {
+    // The args parser throws BEFORE any fail() path could run - without
+    // this catch, a typo'd flag (e.g. --fonts before this round) escaped
+    // as an unhandled FormatException + full stack trace. Parse errors
+    // point at --help (fail()'s --list hint is effect-name-specific).
+    stderr.writeln('Error: ${e.message}');
+    stderr.writeln('Run with --help for usage (or --list / --fonts).');
+    exit(2);
+  }
+
+  if (a['fonts'] as bool) {
+    printListedFonts();
+    return;
+  }
 
   final int fps = int.tryParse(a['fps'] as String) ?? 0;
   if (fps < 1) fail('--fps must be >= 1');
@@ -186,11 +214,6 @@ Examples:
   led-badge flythrough twister typewriter glitch -t '38C3 💀' --playlist --flash
   led-badge palm --preview --fps 15     # portrait: rotate the badge 90°
 ''');
-    return;
-  }
-
-  if (a['shortcodes'] as bool) {
-    shortcodes.forEach((code, emoji) => print('${code.padRight(12)} $emoji'));
     return;
   }
 
@@ -227,6 +250,33 @@ Examples:
   }
 
   final String? text = a['text'] as String?;
+  // App-style `<<id>>` clipart: expand against the BAKED bundle before
+  // dispatch (glyphs ride the compute tuple like the app's registry).
+  final Map<String, List<List<bool>>> bakedGlyphs =
+      <String, List<List<bool>>>{};
+  final String? expandedText =
+      text == null ? null : expandBakedPlaceholders(text, bakedGlyphs);
+
+  // F4: app's font selector reproduced CLI-side. Pixel 5x7 (or no --font)
+  // keeps our baked font5x7 as the effect face - byte-identical default.
+  final String? fontName = a['font'] as String?;
+  if (fontName != null) {
+    final BadgeFontSpec? spec = badgeFontSpecByName(fontName);
+    if (spec == null) {
+      fail('--font must be one of: '
+          '${badgeFontSpecs.map((BadgeFontSpec f) => f.family).join(", ")}');
+    }
+    if (spec.sourceSha256 != null) {
+      try {
+        final Font face = await loadBadgeFont(spec);
+        bakedGlyphs.addAll(buildFontGlyphRegistry(
+            face: face, spec: spec, text: expandedText ?? ''));
+      } on FontFetchException catch (e) {
+        fail('${e.message}\n'
+            '  (the app needs the same network access for a cold font cache)');
+      }
+    }
+  }
   if (text != null && text.isNotEmpty) {
     final List<String> ignored =
         resolved.where((n) => !customFxById(n)!.text).toList();
@@ -283,7 +333,7 @@ Examples:
   for (final name in resolved) {
     final CustomFx fx = customFxById(name)!;
     final List<List<List<bool>>> frames = generateFxFrames(
-        (name, text, framesPerEffect, <String, List<List<bool>>>{}));
+        (name, expandedText, framesPerEffect, bakedGlyphs));
 
     if ((a['preview'] as bool) && !playlist) {
       await preview(name, frames, fps: fps, portrait: fx.portrait);
@@ -574,8 +624,24 @@ Future<int> installUdev() async {
 }
 
 // =============================================================================
-// --list / --shortcodes
+// --list
 // =============================================================================
+/// --fonts: the font picker's discoverable mirror (users reach for this
+/// exactly like -l for effects).
+void printListedFonts() {
+  print('\nFonts for --font - the SAME families the app selector offers,');
+  print('downloaded on demand and cached (never pre-shipped):\n');
+  for (final BadgeFontSpec f in badgeFontSpecs) {
+    final String meta = f.sourceSha256 == null
+        ? '(baked 5x7 table - no download; DEFAULT)'
+        : 'w${f.weight} @${f.fontSize.toStringAsFixed(0)}px - '
+            'google_fonts bytes sha:${f.sourceSha256!.substring(0, 12)}';
+    print('  ${f.family.padRight(12)} $meta');
+  }
+  print('\nCache: ${defaultFontCacheDir()}');
+  print('Usage: led-badge typewriter -t "Hi!" --font Roboto');
+}
+
 void printList() {
   print('Available demoscene, retro & text effects (${customFxList.length}):\n');
   for (final fx in customFxList) {
@@ -593,16 +659,12 @@ void printList() {
   print('  typewriter           76px ~ 12 chars  (full line fits the hold)');
   print('  bounce/splitflap/sparkle  42px ~ 7 glyphs  (centered, no scrolling)');
   print('  glitch               44px ~ 7 glyphs  (centered reveal)');
-  print('\nSupported pixel emojis & shortcodes for --text:\n');
-  final String codes =
-      shortcodes.entries.map((e) => '${e.value} ${e.key}').join('   ');
-  print('  $codes');
   print('\nNote: badge speed 1..8 plays at roughly 1.2, 1.3, 2.0, 2.4, 2.8, 4.5, 7.5 and 15 FPS,');
   print('so --preview/--gif at 18 FPS runs a little faster than the hardware will.');
   print('\nExamples:');
   print("  led-badge flythrough fire fireworks --preview");
   print(
-      "  led-badge marquee typewriter bounce splitflap sparkle --text '38C3 🚀' --preview");
+      "  led-badge sinescroll typewriter bounce splitflap sparkle --text '38C3 🚀' --preview");
   print(
       "  led-badge flythrough twister typewriter glitch --text '38C3 💀' --playlist --flash");
   print('  led-badge palm --preview --fps 15     # portrait: rotate the badge 90°');

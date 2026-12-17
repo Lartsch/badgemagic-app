@@ -1,3 +1,5 @@
+import 'package:badge_fx/clipart_glyph.dart';
+import 'package:badge_fx/font_specs.dart';
 import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/others/converters.dart';
 import 'package:badgemagic/others/file_helper.dart';
@@ -53,8 +55,8 @@ class EmojiTextResolver {
 
   /// Splitflap replaces unlocked chars from this fixed alphabet — those
   /// must exist in the selected font even when the user never typed them.
-  static const String _scramblePool =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#\$%&*@';
+  // Shared with the CLI through badge_fx (single charset definition, F4):
+  static const String _scramblePool = fxScramblePool;
 
   /// Keeps [icons] in sync with the app's font selector BEFORE the effects
   /// dispatch (the glyphs ride the same map across the isolate boundary):
@@ -192,7 +194,7 @@ class EmojiTextResolver {
         matrix =
             await ImageUtils().generateLedHexMatrix(provider.vectors[id]);
       }
-      final List<List<bool>> glyph = _prepareGlyph(matrix);
+      final List<List<bool>> glyph = prepareClipartGlyph(matrix);
       if (glyph.isEmpty || glyph[0].isEmpty) return;
       _clipartCache[id] = glyph;
       icons[_clipartChar(id)] = glyph;
@@ -202,63 +204,4 @@ class EmojiTextResolver {
     }
   }
 
-  /// Trim empty border rows/cols. Heights up to the panel's 11 rows are
-  /// kept at NATURAL size (taller-than-band art rides the effects' full-
-  /// height companion layer — no squash, no stretch); only taller-than-
-  /// the-panel input gets centre-cropped, and art fitting the 7-row band
-  /// is centre-padded into it exactly like before.
-  static List<List<bool>> _prepareGlyph(List<List<int>> matrix) {
-    if (matrix.isEmpty || matrix[0].isEmpty) return <List<bool>>[];
-    final int h = matrix.length;
-    final int w = matrix[0].length;
-
-    int top = -1, bottom = -1, left = -1, right = -1;
-    for (int r = 0; r < h; r++) {
-      for (int c = 0; c < w; c++) {
-        if (matrix[r][c] == 1) {
-          if (top < 0) top = r;
-          bottom = r;
-          if (left < 0 || c < left) left = c;
-          if (c > right) right = c;
-        }
-      }
-    }
-    if (top < 0) return <List<bool>>[];
-
-    int ch = bottom - top + 1;
-    final int cw = right - left + 1;
-    const int slotRows = 7;
-    const int panelRows = 11;
-
-    // Taller than the panel: centre-crop (the only place art can't keep
-    // its natural size — the panel simply has no rows to spare).
-    int cropTop = 0;
-    if (ch > panelRows) {
-      cropTop = (ch - panelRows) ~/ 2;
-      bottom -= ch - panelRows;
-      ch = panelRows;
-    }
-
-    if (ch > slotRows) {
-      // Full-height companion: natural rows, trimmed cols only.
-      return <List<bool>>[
-        for (int r = 0; r < ch; r++)
-          <bool>[
-            for (int c = 0; c < cw; c++) matrix[top + cropTop + r][left + c] == 1
-          ],
-      ];
-    }
-
-    // Fits the band: centre-pad into exactly 7 rows (unchanged behaviour).
-    final int padTop = (slotRows - ch) ~/ 2;
-    return <List<bool>>[
-      for (int r = 0; r < slotRows; r++)
-        <bool>[
-          for (int c = 0; c < cw; c++)
-            (r - padTop >= 0 &&
-                r - padTop < ch &&
-                matrix[top + cropTop + r - padTop][left + c] == 1)
-        ],
-    ];
-  }
 }

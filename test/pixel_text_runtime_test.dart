@@ -35,10 +35,10 @@ void main() {
       expect(bmp.rows[3][6], false); // below the glyph (unpadded tail)
       expect(bmp.rows.any((r) => r.length == bmp.width), true);
 
-      // CLI contract untouched: shortcodes still render through the same
-      // call with the baked table (runtime registry irrelevant to them).
-      expect(renderPixelText(':rocket:').width, 7);
-      expect(_litCount(renderPixelText(':rocket:')) > 0, true);
+      // Raw emoji chars still render through the baked table with the
+      // registry irrelevant (`:shortcode:` expansion itself is retired).
+      expect(renderPixelText('\u{1F680}').width, 7);
+      expect(_litCount(renderPixelText('\u{1F680}')) > 0, true);
     } finally {
       registerRuntimeEmojiIcons(<String, List<List<bool>>>{}); // reset
     }

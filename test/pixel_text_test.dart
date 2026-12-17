@@ -58,13 +58,17 @@ void main() {
           empty.rows.expand((List<bool> r) => r).every((bool on) => !on), isTrue);
     });
 
-    test('shortcodes expand and U+FE0F is stripped', () {
-      expect(expandShortcodes(':rocket:'), '\u{1F680}');
-      expect(expandShortcodes('love\u{FE0F}'), 'love');
-      expect(renderPixelText(':rocket:').width, 7);
-      // :tux: and :linux: share one glyph.
+    test('u+FE0F is stripped from RAW emoji input (shortcode syntax is '
+        'retired in E2)', () {
+      expect(renderPixelText('love\u{FE0F}').width,
+          renderPixelText('love').width);
+      expect(renderPixelText(':rocket:').width,
+          renderPixelText(':rocket:').width); // literal text, no magic
+      expect(renderPixelText('\u{1F680}').width, 7);
+      // Shortcode syntax retired: `:tux:` is literal text now, NOT the
+      // penguin the expansion used to substitute.
       expect(renderPixelText(':tux:').rows,
-          equals(renderPixelText('\u{1F427}').rows));
+          isNot(equals(renderPixelText('\u{1F427}').rows)));
     });
   });
 

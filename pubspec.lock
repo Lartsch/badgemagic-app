@@ -65,6 +65,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  cacherine:
+    dependency: transitive
+    description:
+      name: cacherine
+      sha256: f207e932fd83c417480e2560a457304291b6903ed94c4d592526c18f9d27dd34
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.5.0"
   characters:
     dependency: transitive
     description:
@@ -407,6 +415,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  glyph_path:
+    dependency: transitive
+    description:
+      name: glyph_path
+      sha256: "85000cc743734168e8c5895ab784b9e4ca5565382a73104d22f53765ddfa04f7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.1"
   go_router:
     dependency: "direct main"
     description:
@@ -1009,6 +1025,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
+  synchronized:
+    dependency: transitive
+    description:
+      name: synchronized
+      sha256: "3a36b5dba31187941b52b68e13311f0d8c1b638b2864af50eaf2f91d249d072a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.6.1+3"
   term_glyph:
     dependency: transitive
     description:
