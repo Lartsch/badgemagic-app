@@ -45,6 +45,7 @@ import 'fx_heart_balloons.dart';
 import 'fx_heartbeat.dart';
 import 'fx_invaders.dart';
 import 'fx_jelly.dart';
+import 'fx_joint.dart';
 import 'fx_lavalamp.dart';
 import 'fx_lissajous.dart';
 import 'fx_live.dart';
@@ -157,6 +158,7 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'drive': fxDrive,
   'ufo': fxUfo,
   'jelly': fxJelly,
+  'joint': fxJoint,
   'lavalamp': fxLavalamp,
   'cat-mouse': fxCatMouse,
   'tank': fxTank,

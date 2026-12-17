@@ -58,9 +58,10 @@ fireworks 3 · wavecurl 2 · rocket 3 · fishing 2.
 | diver | water glitter reduced: 12 stars (9 blinkers) -> 7 (4 blinkers), statics kept; twinkle rate −56%, density 7.5 -> 5.0 cells/frame | ✅ 6ccdb49b | ✅ shown | ✅ "perfect. done." |
 | **lavalamp (NEW)** | portrait lava lamp: two wave-phase-offset pools (1 cycle/loop), 3 staggered smoothstep blobs (emerge/sway/stretch/merge), metal crown+plinth → **v2** display-is-the-lamp (fixtures removed, 4 blobs/2 speeds, failed-climb bounce) → **v3** natural motion (surge/asymmetric wander/enveloped wobble, shallow ceiling) → detail trials #1..#5 all kept after an interaction audit (#5 crest window reconciled vs #2 neck; quiver boosted 0.7→1.5 rows @3Hz). Registered: fx_lavalamp.dart + catalog + generatedFxRegistry + batch_c | ✅ (final) | ✅ device rounds | ✅ "its fine. keep." (all 5 details kept) |
 | beam | saucer 3x9 → **5x11 edge-to-edge** (rise target svc+4 so the man still tucks behind hull); action windows vs idle: stand .30→.27, beam .50→.44, rise .48→.44 (~10% faster beaming). Golden ✅ 9cf20e3, jerk 2593→2262 | ✅ 9cf20e3 | ✅ device shown | ✅ "great. done" |
+| **joint (NEW)** | landscape smoke story: face takes a hit → pocket → exhale cloud → return (windows .09/.30/.44/.78/.94; `_hit0` cut .18→.09 = shorter mouth-contact pause). ~12 device rounds: cone direction inverted (narrow mouth → blooms to ember, symmetric L/R merge), ember = exactly +1 row above body (rows 4..8, flicker confined to base), face rebuilt profile→ **FRONT face** (mirror-perfect rows, eyes r2 / nose r4 / mouth r7 animated **line ↔ pursed circle** on the pull), final pixel war: only the **image-render + single-cell round** resolved it — (7,9) made face-owned so it's lit all 120 frames. Registration: fx_joint.dart + catalog + generatedFxRegistry + batch_c. Lesson kept: verify by viewing rendered PNG pixels, ≤4 inline images/session, fill ONLY the exact cell the user marks. | ✅ b44c4982 | ✅ device rounds | ✅ "good! is done" |
 
 ## Test/analyzer status: ALL GREEN ✅
-- `flutter test` = **201/201** (every golden blessed at its approved speed).
+- `flutter test` = **203/203** (every golden blessed at its approved speed).
 - `flutter analyze` = 21 baseline · `dart analyze tools/led_badge_cli` clean.
 
 ## Phase status

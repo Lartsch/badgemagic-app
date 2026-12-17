@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:badge_fx/fx_jelly.dart';
+import 'package:badge_fx/fx_joint.dart';
 import 'package:badge_fx/fx_lavalamp.dart';
 import 'package:badge_fx/fx_lissajous.dart';
 import 'package:badge_fx/fx_live.dart';
@@ -51,8 +52,8 @@ void verifyAgainstGolden(String effectId,
 }
 
 /// Which golden spritesheets belong to each effect id in batch C:
-/// jelly, lavalamp, lissajous, live, metaballs, moody, moon, newton,
-/// nyan-cat.
+/// jelly, joint, lavalamp, lissajous, live, metaballs, moody, moon,
+/// newton, nyan-cat.
 
 void main() {
   const int n = 120;
@@ -62,6 +63,14 @@ void main() {
       'fx_jelly',
       fxJelly(nFrames: n),
       goldenFrames('test/fixtures/sprites/jelly.png'),
+    );
+  });
+
+  test('fx_joint matches golden fixtures (120 frames)', () {
+    verifyAgainstGolden(
+      'fx_joint',
+      fxJoint(nFrames: n),
+      goldenFrames('test/fixtures/sprites/joint.png'),
     );
   });
 
