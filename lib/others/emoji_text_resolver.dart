@@ -9,8 +9,8 @@ import 'package:get_it/get_it.dart';
 /// Resolves the app's own shortcode style `<<id>>` into glyphs that the
 /// custom `[T]` animations can render, right before `generateCustomFx`:
 ///
-///   * `id < pixelEmojiIdBase`   - original clipart (SVG vectors), run
-///     through the existing badge-native `generateLedHexMatrix` pipeline
+///   * every id is a VECTOR id since unification: run through the
+///     existing badge-native `generateLedHexMatrix` pipeline
 ///     (the SVGs are already built from 44x11 LED pixel rects), trimmed of
 ///     empty borders and registered under a private-use char `0xE000+id`.
 ///     Width stays natural (clipart may be wider than the 7x7 emoji slot)
@@ -20,12 +20,11 @@ import 'package:get_it/get_it.dart';
 ///     single renderPixelText catch point, so per-effect pixel budgets and
 ///     glyph-boundary cropping stay exact.
 ///
-///   * `id >= pixelEmojiIdBase`  - the port's pixel emojis: id maps to
-///     [pixelEmojiChars]. THE GAP between the id spaces keeps the two
-///     families unmixable. These render through the baked `icons7x7` table
-///     (which already contains every emoji the animations embed as their
-///     own defaults: rocket/skull/invader/fire/penguin/star), so no
-///     registration is needed for them.
+///   * the port's 20 pixel emojis are NOW `pixel_*.svg` vectors above a
+///     reserved 100-id seam: ONE id family, same rasterization path as
+///     every other clipart. The baked `icons7x7` table still renders the
+///     raw emoji CHARS inside effect default texts and `:shortcode:`
+///     until E2.
 ///
 ///   * `:shortcode:` input keeps working everywhere - `renderPixelText`
 ///     expands it (CLI compatibility untouched).
@@ -126,24 +125,23 @@ class EmojiTextResolver {
   static Future<String> expand(String raw) async {
     String resolved = raw;
     if (raw.contains('<<')) {
+      final InlineImageProvider provider =
+          GetIt.instance.get<InlineImageProvider>();
+      if (provider.vectors.isEmpty) await provider.initVectors();
       final StringBuffer out = StringBuffer();
       int last = 0;
       for (final Match m in _placeholder.allMatches(raw)) {
         final String head = raw.substring(last, m.start);
-        final int id = int.parse(m.group(1)!);
+        final int rawId = int.parse(m.group(1)!);
         last = m.end;
 
+        // ONE id family since unification: every id is a vector id.
+        // (Retired `1000+i` ids predate any release: dropped, not rewire.)
+        final int id = rawId;
         String? replacement;
-        if (id >= pixelEmojiIdBase) {
-          final int idx = id - pixelEmojiIdBase;
-          if (idx >= 0 && idx < pixelEmojiChars.length) {
-            replacement = pixelEmojiChars[idx];
-          }
-        } else {
-          await _ensureVectorGlyph(id);
-          if (icons.containsKey(_clipartChar(id))) {
-            replacement = _clipartChar(id);
-          }
+        await _ensureVectorGlyph(id);
+        if (icons.containsKey(_clipartChar(id))) {
+          replacement = _clipartChar(id);
         }
         out.write(head);
         if (replacement != null) out.write(replacement);

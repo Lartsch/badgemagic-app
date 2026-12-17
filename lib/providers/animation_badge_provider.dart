@@ -284,6 +284,27 @@ class AnimationBadgeProvider extends ChangeNotifier {
 
   List<List<bool>> getNewGrid() => _newGrid;
 
+  int _primeSeq = 0;
+
+  /// Keep the stock pipeline's SOURCE grid fresh while another mode
+  /// (custom-fx / GIF) owns playback.
+  ///
+  /// badgeAnimation() can't be called there — it clears the active mode —
+  /// but [getNewGrid] is revealed verbatim on the next mode switch, so
+  /// edits made during a `[T]` effect used to fossilize: switching back to
+  /// a stock animation showed the text from BEFORE the edits (typing in
+  /// the input masked it by triggering a normal re-render).
+  Future<void> primeNewGrid(
+      String message, Converters converters, bool isInverted) async {
+    if (message.isEmpty) return;
+    final int seq = ++_primeSeq;
+    final List<String> hexString =
+        await converters.messageTohex(message, isInverted);
+    if (seq != _primeSeq) return; // a newer edit superseded us
+    if (hexString.isEmpty) return;
+    setNewGrid(hexStringToBool(hexString.join()));
+  }
+
   void setNewGrid(List<List<bool>> grid) {
     _newGrid = grid;
     _animationIndex = 0;

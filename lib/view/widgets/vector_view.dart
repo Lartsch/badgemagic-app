@@ -1,4 +1,3 @@
-import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/constants.dart';
 import 'package:badgemagic/providers/inline_image_provider.dart';
 import 'package:badgemagic/theme/app_radius.dart';
@@ -8,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 const List<List<String>> _clipartGroups = [
+  // Unified emoji set (assets/vectors/pixel_*.svg) grouped to the top of
+  // the picker: one id family with every other clipart item.
+  ['pixel_'],
   [
     'smile_face',
     'face',
@@ -152,13 +154,6 @@ class _VectorGridViewState extends State<VectorGridView> {
     final keys = <dynamic>[
       ...savedKeys,
       ...defaultKeys,
-      // The port's pixel emojis join the SAME menu (app shortcode style:
-      // their ids sit above pixelEmojiIdBase, keeping the id families
-      // apart). Rendered from icons7x7 instead of imageCache PNGs, and
-      // selected through the same `<<id>>` insertion path - so the
-      // highlight regex and the [T] effect resolver just work.
-      for (int i = 0; i < pixelEmojiChars.length; i++)
-        pixelEmojiIdBase + i,
     ];
 
     return LayoutBuilder(
@@ -200,14 +195,9 @@ class _VectorGridViewState extends State<VectorGridView> {
             }
 
             final imageKey = keys[index - 1];
-            final bool isPixelEmoji =
-                imageKey is int && imageKey >= pixelEmojiIdBase;
+            final imageBytes = inlineImageProvider.imageCache[imageKey];
 
-            final imageBytes = isPixelEmoji
-                ? null
-                : inlineImageProvider.imageCache[imageKey];
-
-            if (imageBytes == null && !isPixelEmoji) {
+            if (imageBytes == null) {
               return const SizedBox.shrink();
             }
 
@@ -230,19 +220,11 @@ class _VectorGridViewState extends State<VectorGridView> {
                 elevation: isSelected ? 4 : 2,
                 child: Padding(
                   padding: const EdgeInsets.all(2.0),
-                  child: isPixelEmoji
-                      ? CustomPaint(
-                          size: const Size(16, 16),
-                          painter: _PixelEmojiPainter(
-                            icons7x7[
-                                pixelEmojiChars[imageKey - pixelEmojiIdBase]]!,
-                          ),
-                        )
-                      : Image.memory(
-                          imageBytes!,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.none,
-                        ),
+                  child: Image.memory(
+                    imageBytes,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.none,
+                  ),
                 ),
               ),
             );
@@ -251,32 +233,4 @@ class _VectorGridViewState extends State<VectorGridView> {
       },
     );
   }
-}
-
-/// Paints one 7x7 [icons7x7] pixel emoji at 2px per LED so the tiles read
-/// like the chunky badge art they will render as.
-class _PixelEmojiPainter extends CustomPainter {
-  final List<int> _icon;
-
-  _PixelEmojiPainter(this._icon);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double cell = size.width / 7;
-    final Paint ink = Paint()..color = colorTextStrong;
-    for (int r = 0; r < 7; r++) {
-      for (int c = 0; c < 7; c++) {
-        if (((_icon[r] >> (6 - c)) & 1) == 1) {
-          canvas.drawRect(
-            Rect.fromLTWH(c * cell, r * cell, cell, cell),
-            ink,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PixelEmojiPainter oldDelegate) =>
-      oldDelegate._icon != _icon;
 }

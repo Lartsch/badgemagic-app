@@ -1,0 +1,35 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 44 11"
+    id="vector">
+    <path id="pixel_1_0" fill="#000000" d="M 19 2 L 20 2 L 20 3 L 19 3 Z"/>
+    <path id="pixel_2_0" fill="#000000" d="M 20 2 L 21 2 L 21 3 L 20 3 Z"/>
+    <path id="pixel_3_0" fill="#000000" d="M 21 2 L 22 2 L 22 3 L 21 3 Z"/>
+    <path id="pixel_4_0" fill="#000000" d="M 22 2 L 23 2 L 23 3 L 22 3 Z"/>
+    <path id="pixel_5_0" fill="#000000" d="M 23 2 L 24 2 L 24 3 L 23 3 Z"/>
+    <path id="pixel_0_1" fill="#000000" d="M 18 3 L 19 3 L 19 4 L 18 4 Z"/>
+    <path id="pixel_6_1" fill="#000000" d="M 24 3 L 25 3 L 25 4 L 24 4 Z"/>
+    <path id="pixel_0_2" fill="#000000" d="M 18 4 L 19 4 L 19 5 L 18 5 Z"/>
+    <path id="pixel_1_2" fill="#000000" d="M 19 4 L 20 4 L 20 5 L 19 5 Z"/>
+    <path id="pixel_2_2" fill="#000000" d="M 20 4 L 21 4 L 21 5 L 20 5 Z"/>
+    <path id="pixel_4_2" fill="#000000" d="M 22 4 L 23 4 L 23 5 L 22 5 Z"/>
+    <path id="pixel_5_2" fill="#000000" d="M 23 4 L 24 4 L 24 5 L 23 5 Z"/>
+    <path id="pixel_6_2" fill="#000000" d="M 24 4 L 25 4 L 25 5 L 24 5 Z"/>
+    <path id="pixel_0_3" fill="#000000" d="M 18 5 L 19 5 L 19 6 L 18 6 Z"/>
+    <path id="pixel_1_3" fill="#000000" d="M 19 5 L 20 5 L 20 6 L 19 6 Z"/>
+    <path id="pixel_2_3" fill="#000000" d="M 20 5 L 21 5 L 21 6 L 20 6 Z"/>
+    <path id="pixel_4_3" fill="#000000" d="M 22 5 L 23 5 L 23 6 L 22 6 Z"/>
+    <path id="pixel_5_3" fill="#000000" d="M 23 5 L 24 5 L 24 6 L 23 6 Z"/>
+    <path id="pixel_6_3" fill="#000000" d="M 24 5 L 25 5 L 25 6 L 24 6 Z"/>
+    <path id="pixel_0_4" fill="#000000" d="M 18 6 L 19 6 L 19 7 L 18 7 Z"/>
+    <path id="pixel_6_4" fill="#000000" d="M 24 6 L 25 6 L 25 7 L 24 7 Z"/>
+    <path id="pixel_0_5" fill="#000000" d="M 18 7 L 19 7 L 19 8 L 18 8 Z"/>
+    <path id="pixel_2_5" fill="#000000" d="M 20 7 L 21 7 L 21 8 L 20 8 Z"/>
+    <path id="pixel_4_5" fill="#000000" d="M 22 7 L 23 7 L 23 8 L 22 8 Z"/>
+    <path id="pixel_6_5" fill="#000000" d="M 24 7 L 25 7 L 25 8 L 24 8 Z"/>
+    <path id="pixel_1_6" fill="#000000" d="M 19 8 L 20 8 L 20 9 L 19 9 Z"/>
+    <path id="pixel_2_6" fill="#000000" d="M 20 8 L 21 8 L 21 9 L 20 9 Z"/>
+    <path id="pixel_3_6" fill="#000000" d="M 21 8 L 22 8 L 22 9 L 21 9 Z"/>
+    <path id="pixel_4_6" fill="#000000" d="M 22 8 L 23 8 L 23 9 L 22 9 Z"/>
+    <path id="pixel_5_6" fill="#000000" d="M 23 8 L 24 8 L 24 9 L 23 9 Z"/>
+</svg>

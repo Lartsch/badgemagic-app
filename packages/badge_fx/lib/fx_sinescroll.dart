@@ -39,6 +39,15 @@ List<List<List<bool>>> fxSinescroll({required int nFrames, String? text}) {
   }
   final PixelText banner = renderPixelText(msg);
   final int bw = banner.width;
+  // Wave keyed to the LIT extent: the old `2 + 2*sin` amplitude was
+  // tuned for a 7-row band and permanently clipped caps/descenders of
+  // taller font canvases. For inkH=7/inkTop=0 (our own font, emoji)
+  // `amp + amp*sin == 2.0 + 2.0*sin` bit-for-bit -> default output and
+  // goldens unchanged; the ink-relative shift keeps every glyph inside
+  // rows 0..10 for ANY font.
+  final (int inkTop, int inkBottom) = inkExtent(banner);
+  final int inkH = inkBottom - inkTop + 1;
+  final double amp = (_h - inkH) / 2.0;
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
@@ -48,16 +57,26 @@ List<List<List<bool>>> fxSinescroll({required int nFrames, String? text}) {
     final double phase = 2 * math.pi * f / nFrames;
     for (int col = 0; col < _wPhys; col++) {
       final int srcCol = (scrollX + col) % bw;
-      final int yOffset = fxRound(2.0 + 2.0 * math.sin(col * 0.22 + phase * 3));
+      final double wave = math.sin(col * 0.22 + phase * 3);
+      final int yOffset = fxRound(amp + amp * wave);
       for (int r = 0; r < banner.rows.length; r++) {
-        final int dstR = r + yOffset;
+        final int dstR = r - inkTop + yOffset;
         if (0 <= dstR && dstR < _h && banner.rows[r][srcCol]) {
           grid[dstR][col] = true;
         }
       }
-      // Full-height companion rides the SAME sine offset as its band row.
-      blitTallColumn(banner, srcCol, col, grid,
-          (TallGlyph g, int r) => yOffset + ((banner.rows.length - g.height) >> 1) + r);
+      // Full-height companion glyph rides the SAME sine offset as its
+      // band row (ink-relative, panel-clipped).
+      blitTallColumn(
+          banner,
+          srcCol,
+          col,
+          grid,
+          (TallGlyph g, int r) =>
+              yOffset +
+              ((banner.rows.length - g.height) >> 1) +
+              r -
+              inkTop);
     }
     frames.add(grid);
   }

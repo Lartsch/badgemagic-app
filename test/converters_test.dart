@@ -10,6 +10,8 @@ void _ensureLocator() {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test(
       'Message to hex function should be able to generate the hex with skipping invalid characters',
       () async {
@@ -43,7 +45,7 @@ void main() {
     final Converters converters = Converters();
     final List<String> plain = await converters.messageTohex('AB', false);
     final List<String> fixed =
-        await converters.messageTohex('AB<<1000>>', false);
+        await converters.messageTohex('AB<<160>>', false);
     final List<String> literal = await converters.messageTohex('AB1000', false);
     final List<String> unknown =
         await converters.messageTohex('AB<<999>>', false);
@@ -71,7 +73,7 @@ void main() {
       final Converters converters = Converters();
       final List<String> plain = await converters.messageTohex('AB', false);
       final List<String> fixed =
-          await converters.messageTohex('AB<<1000>>', false);
+          await converters.messageTohex('AB<<160>>', false);
       final List<String> literal =
           await converters.messageTohex('AB1000', false);
       final List<String> unknown =
@@ -99,7 +101,7 @@ void main() {
     try {
       final List<String> ours = await converters.messageTohex('AB', false);
       final List<String> withEmoji =
-          await converters.messageTohex('AB<<1000>>', false);
+          await converters.messageTohex('AB<<160>>', false);
 
       expect(ours, isNotEmpty);
       expect(ours, isNot(equals(charCodes)), // stock badge table

@@ -52,7 +52,17 @@ List<List<List<bool>>> fxBounce({required int nFrames, String? text}) {
 
   final int bh = bmp.rows.length;
   final int bw = bmp.width;
-  final int maxY = math.max(1, _h - bh);
+  // Envelope keyed to what is actually LIT (not the raw band): font
+  // canvases carry empty headroom, so band-keyed travel would bounce
+  // lowercase a visible gap short of every wall AND clip descenders when
+  // travelling down. For our own 7-row font (inkTop 0, inkH 7) this
+  // reduces exactly to the old maths -> default output is unchanged.
+  final (int inkTop, int inkBottom) = inkExtent(bmp);
+  final int inkH = inkBottom - inkTop + 1;
+  // Travel room = what the panel has LEFT after the actual ink height.
+  // 0 (not 1) row of travel when ink fills all 11 rows: a forced 1-row
+  // bounce would clip its bottom row off-panel.
+  final int maxY = math.max(0, _h - inkH);
   final bool wrap = bw > _wPhys ~/ 2;
   final int maxX = wrap ? _wPhys - 1 : math.max(1, _wPhys - bw);
   // Sweeps per loop: integers only, so the loop seam lines up exactly. Chosen
@@ -68,23 +78,34 @@ List<List<List<bool>>> fxBounce({required int nFrames, String? text}) {
 
     final List<List<bool>> grid =
         List<List<bool>>.generate(_h, (_) => List<bool>.filled(_wPhys, false));
+    // Band anchor such that the INK's first row sits at y0: at the wall
+    // extremes (y0 == 0 / maxY) the ink itself touches panel rows 0/10.
+    final int origin = y0 - inkTop;
     if (wrap) {
       // <= panel wide: nudge each logo column into place; the sub-panel
       // gap rolls around with it (the classic floating-object look)
-      final int Function(TallGlyph, int) rowOf = centeredOnBand(y0, bh);
+      final int Function(TallGlyph, int) rowOf =
+          (TallGlyph g, int r) => origin + ((bh - g.height) >> 1) + r;
       for (int j = 0; j < bw; j++) {
         final int col = (x0 + j) % _wPhys;
         for (int r = 0; r < bh; r++) {
-          grid[y0 + r][col] = bmp.rows[r][j];
+          final int dst = origin + r;
+          if (dst >= 0 && dst < _h) {
+            grid[dst][col] = bmp.rows[r][j];
+          }
         }
         // Companion glyph rides the SAME envelope offset (clipped by panel).
         blitTallColumn(bmp, j, col, grid, rowOf);
       }
     } else {
-      final int Function(TallGlyph, int) rowOf = centeredOnBand(y0, bh);
+      final int Function(TallGlyph, int) rowOf =
+          (TallGlyph g, int r) => origin + ((bh - g.height) >> 1) + r;
       for (int c = 0; c < bw; c++) {
         for (int r = 0; r < bh; r++) {
-          grid[y0 + r][x0 + c] = bmp.rows[r][c];
+          final int dst = origin + r;
+          if (dst >= 0 && dst < _h) {
+            grid[dst][x0 + c] = bmp.rows[r][c];
+          }
         }
         blitTallColumn(bmp, c, x0 + c, grid, rowOf);
       }

@@ -192,6 +192,7 @@ class ImageUtils {
     final bool isArrow = name.contains('arrow');
     final bool isBar = name.contains('clip_bar');
     final bool isMustache = name.contains('mustache');
+    final bool isPixel = name.contains('/pixel_');
 
     ui.Image normalized;
     if (isArrow) {
@@ -202,6 +203,12 @@ class ImageUtils {
     } else if (isMustache) {
       normalized =
           await _normalizeForBadge(image, 11, fillHeight: true, maxWidth: 16);
+    } else if (isPixel) {
+      // Unified emoji assets: cells are PRE-PLACED at pixel precision on
+      // the native 44x11 canvas (rows 2..8) - never trim, never resample.
+      // The baked-table parity (and crisp LEDs) depends on exact cells;
+      // `_buildClipartMatrix` downstream trims/margins as usual.
+      normalized = image;
     } else {
       normalized =
           await _normalizeForBadge(image, 11, fillHeight: true, maxWidth: 44);

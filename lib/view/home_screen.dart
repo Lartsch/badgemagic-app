@@ -535,7 +535,19 @@ class _HomeScreenState extends State<HomeScreen>
                       });
                     },
                     onFontChanged: () {
-                      if (animationProvider.isCustomFxActive) return;
+                      if (animationProvider.isCustomFxActive) {
+                        // A RUNNING [T] effect must re-render in the new
+                        // font (used to early-return -> nothing happened),
+                        // AND the stock source grid must follow too or a
+                        // later mode switch shows the old-font render.
+                        _scheduleTextFxRefresh(inlineImageController.text);
+                        animationProvider.primeNewGrid(
+                            inlineImageController.text,
+                            _converters,
+                            animationProvider
+                                .isEffectActive(InvertLEDEffect()));
+                        return;
+                      }
                       animationProvider.badgeAnimation(
                         inlineImageController.text,
                         _converters,
@@ -1433,6 +1445,11 @@ class _HomeScreenState extends State<HomeScreen>
 
     if (keepTextFx && currentText != previousText) {
       _scheduleTextFxRefresh(currentText);
+      // Also prime the stock SOURCE grid: the mode switch reveals it
+      // verbatim, and badgeAnimation() can't run here (it would clear
+      // the very effect we just scheduled).
+      animationProvider.primeNewGrid(currentText, _converters,
+          animationProvider.isEffectActive(InvertLEDEffect()));
     }
 
     if (animationProvider.isStreaming) {

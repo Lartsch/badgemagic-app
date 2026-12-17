@@ -128,6 +128,40 @@ bool blitTallColumn(PixelText banner, int stripCol, int gridCol,
   return hit;
 }
 
+/// Ink extent of a rendered banner in NEST coordinates: a source row r
+/// lands at `[origin] + rel`, where [origin] is the band's top (exactly
+/// what [centeredOnBand] uses). Combines the 7-row band and every
+/// companion glyph so effects can size envelopes, waves and cursors to
+/// what is actually LIT.
+///
+/// Font canvases carry empty headroom (cap/x-height/descender layout),
+/// so this is the difference between "the logo touches the ceiling" and a
+/// 2-row gap. Empty banners fall back to the full band. Returns
+/// `(top, bottom)`.
+(int, int) inkExtent(PixelText bmp) {
+  final int bandH = bmp.rows.length;
+  int top = 0;
+  int bot = 0;
+  bool seen = false; // NOT a sentinel inside `top`/`bot`: rel CAN be -1
+  void hit(int rel) {
+    if (!seen || rel < top) top = rel;
+    if (!seen || rel > bot) bot = rel;
+    seen = true;
+  }
+
+  for (int r = 0; r < bandH; r++) {
+    if (bmp.rows[r].contains(true)) hit(r);
+  }
+  for (final TallGlyph glyph in bmp.tall) {
+    final int base = (bandH - glyph.height) >> 1;
+    for (int r = 0; r < glyph.height; r++) {
+      if (glyph.matrix[r].contains(true)) hit(base + r);
+    }
+  }
+  if (!seen) return (0, bandH - 1);
+  return (top, bot);
+}
+
 /// CRISP 5x7 pixel bitmap font, 95 glyphs for 0x20..0x7E.
 ///
 /// Each glyph is 5 bytes; a byte is one COLUMN and bit 0 (LSB) is the TOP
@@ -208,6 +242,11 @@ const Map<String, List<int>> font5x7 = <String, List<int>>{
 ///
 /// Each entry is 7 bytes (rows); the renderer decodes bit 6 down to bit 0 as
 /// columns left-to-right.
+///
+/// Role since emoji unification: renders the raw emoji CHARS inside effect
+/// default texts (`38C3 \u{1F680} ...`) and `:shortcode:` expansions. The
+/// PICKER's emojis are ordinary `pixel_*.svg` clipart vectors (single id
+/// family) — this table is retired together with shortcodes by E2.
 const Map<String, List<int>> icons7x7 = <String, List<int>>{
   '\u{1F680}': <int>[0x08, 0x1C, 0x3E, 0x3E, 0x7F, 0x1C, 0x22], // :rocket:
   '\u{2764}': <int>[0x36, 0x7F, 0x7F, 0x7F, 0x3E, 0x1C, 0x08], // :heart:
@@ -230,18 +269,6 @@ const Map<String, List<int>> icons7x7 = <String, List<int>>{
   '\u{1F511}': <int>[0x38, 0x44, 0x38, 0x10, 0x18, 0x10, 0x18], // :key:
   '\u{1F41B}': <int>[0x22, 0x14, 0x3E, 0x7F, 0x3E, 0x7F, 0x22], // :bug:
 };
-
-/// Id gap for `<<NNNN>>` placeholders (the app's own shortcode style):
-/// original clipart vector ids run 0..(~100), saved clipart sits below
-/// [pixelEmojiIdBase] too; the menu's pixel-emoji entries live ABOVE it
-/// ("leave a gap between original emojis and our emojis ids" - user).
-const int pixelEmojiIdBase = 1000;
-
-/// Canonical order of the port's pixel emojis: menu position [i] inserts
-/// `<<(pixelEmojiIdBase + i)>>`, and the resolver maps that id back to
-/// this entry. SSOT shared by app menu, resolver and CLI.
-final List<String> pixelEmojiChars =
-    List<String>.unmodifiable(icons7x7.keys);
 
 /// Runtime-registered glyphs as direct pixel matrices (rows x cols, true =
 /// lit) - unlike [icons7x7] these may be WIDER than 7, which is what lets

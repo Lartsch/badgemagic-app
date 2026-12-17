@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/others/byte_array_utils.dart';
 import 'package:badgemagic/others/file_helper.dart';
 import 'package:badgemagic/others/image_utils.dart';
@@ -69,7 +69,11 @@ class InlineImageProvider extends ChangeNotifier {
       final vectorAssets = manifestContent
           .listAssets()
           .where((key) => key.startsWith('assets/vectors/'))
-          .toList();
+          .toList()
+        // Alphabetical and pinned: vector ids ARE positions in this list
+        // and saved messages store them as `<<id>>` (verified sorted ->
+        // new assets only ever APPEND, existing ids never shift).
+        ..sort();
       vectors.addAll(vectorAssets);
       notifyListeners();
     } catch (e) {
@@ -119,50 +123,33 @@ class InlineImageProvider extends ChangeNotifier {
     imageCache.clear();
     FileHelper fileHelper = FileHelper();
     await initVectors();
-    for (int x = 0; x < vectors.length; x++) {
-      ui.Image image = await imageUtils.generateImageView(vectors[x]);
-      ByteData? byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
-      var unit8List = byteData!.buffer.asUint8List();
-      imageCache[x] = unit8List;
-    }
-    // Pixel emojis from the merged menu get the SAME treatment as vector
-    // clipart: a PNG per icons7x7 entry keyed under pixelEmojiIdBase+i, so
-    // the input bar's InlineImage span (imageCache lookup by key) shows
-    // them instead of falling back to the raw `<<1019>>` text.
-    for (int i = 0; i < pixelEmojiChars.length; i++) {
-      final Uint8List? png =
-          await _pixelEmojiPng(icons7x7[pixelEmojiChars[i]]);
-      if (png != null) imageCache[pixelEmojiIdBase + i] = png;
+    // Pad-seam assets (the reserved 100-id gap before the unified emoji
+    // block) stay OUT of the cache -> the menu's `imageBytes == null`
+    // guard skips them entirely; they exist for id ordering only.
+    //
+    // Rasterized CONCURRENTLY (bounded): a serial pass made the emoji
+    // block - which sorts LAST id-wise - pop into the picker a couple of
+    // seconds after the first tiles appeared. `Future.wait` keeps the
+    // heavy part off the single sequential tail; progress notifies as
+    // each batch lands.
+    const int chunkSize = 8;
+    final List<int> work = <int>[
+      for (int x = 0; x < vectors.length; x++)
+        if (!vectors[x].contains('/pad_')) x,
+    ];
+    for (int start = 0; start < work.length; start += chunkSize) {
+      final List<int> chunk =
+          work.sublist(start, math.min(start + chunkSize, work.length));
+      await Future.wait(chunk.map((int x) async {
+        ui.Image image = await imageUtils.generateImageView(vectors[x]);
+        ByteData? byteData =
+            await image.toByteData(format: ui.ImageByteFormat.png);
+        imageCache[x] = byteData!.buffer.asUint8List();
+      }));
+      notifyListeners(); // tiles stream in instead of one late pop
     }
     await fileHelper.loadImageCacheFromFiles();
     notifyListeners();
-  }
-
-  /// Renders one 7x7 [icons7x7] glyph to PNG bytes (transparent background,
-  /// black LEDs) for the input bar's inline ImageSpan.
-  Future<Uint8List?> _pixelEmojiPng(List<int>? icon) async {
-    if (icon == null) return null;
-    const int px = 7;
-    final ui.PictureRecorder recorder = ui.PictureRecorder();
-    final ui.Canvas canvas = ui.Canvas(recorder);
-    final ui.Paint ink = ui.Paint()..color = const ui.Color(0xFF000000);
-    for (int r = 0; r < px; r++) {
-      for (int c = 0; c < px; c++) {
-        if (((icon[r] >> (6 - c)) & 1) == 1) {
-          canvas.drawRect(
-            ui.Rect.fromLTWH(c.toDouble(), r.toDouble(), 1, 1),
-            ink,
-          );
-        }
-      }
-    }
-    final ui.Image image =
-        await recorder.endRecording().toImage(px, px);
-    final ByteData? bytes =
-        await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return bytes?.buffer.asUint8List();
   }
 
   void insertInlineImage(Object key) {

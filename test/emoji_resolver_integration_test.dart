@@ -57,14 +57,35 @@ void main() {
     expect(again, expanded.substring(1, expanded.length - 1));
   });
 
-  test('pixel-emoji id (>= 1000 gap) maps to its canonical emoji char',
-      () async {
-    final String expanded = await EmojiTextResolver.expand('X<<1000>>Y');
-    expect(expanded, 'X${pixelEmojiChars[0]}Y');
-    // Renders through the baked table: 7px, no '?' fallback.
-    expect(renderPixelText(pixelEmojiChars[0]).width, 7);
+  test('unified emoji ids: ONE vector family with the reserved 100-seam, '
+      'vector raster == retired baked table, unknown ids drop', () async {
+    final InlineImageProvider provider =
+        GetIt.instance.get<InlineImageProvider>();
+    await provider.initVectors();
+    final int first =
+        provider.vectors.indexWhere((String p) => p.contains('/pixel_'));
+    expect(first, 160,
+        reason: '60 upstream clipart + the reserved 100-id pad seam pins '
+            'the emoji block at id 160 (user spec: gap >= 100)');
+
+    final String unified = await EmojiTextResolver.expand('X<<$first>>Y');
+    expect(unified.contains('<<'), false);
+    expect(unified.contains('?'), false);
+
+    // PARITY: vector-rasterized rocket == the baked icons7x7 rocket the
+    // pixel branch used to emit (same 7 bits, same band placement).
+    final String rocket = await EmojiTextResolver.expand('<<$first>>');
+    final PixelText fromVector = renderPixelText(rocket);
+    final PixelText fromTable = renderPixelText('\u{1F680}');
+    expect(fromVector.rows, equals(fromTable.rows));
+    expect(fromVector.width, fromTable.width);
+    expect(fromVector.width, 7);
+
     // Out-of-range ids drop instead of leaking raw syntax.
     expect(await EmojiTextResolver.expand('<<9999>>'), '');
+    // The retired pre-release 1000-family drops too (never shipped; no
+    // compatibility baggage after E1: no more coexistence logic).
+    expect(await EmojiTextResolver.expand('<<1000>>Y'), 'Y');
   });
 
   test('isolate regression: generateCustomFx ships glyphs to the child '
@@ -128,6 +149,28 @@ void main() {
           EmojiTextResolver.icons.keys
               .where((String k) => k.length == 1 && k.codeUnitAt(0) < 0xE000),
           isEmpty);
+    }
+  });
+
+  test('font switch busts the frame cache (was: same id+text returned the '
+      'old font’s frames -> "nothing happens")', () async {
+    final FontProvider fonts = GetIt.instance<FontProvider>();
+    final CustomFx fx = customFxById('sinescroll')!;
+    try {
+      final String plain = await EmojiTextResolver.expand('XYZ');
+      final GeneratedCustomFx first = await generateCustomFx(fx, text: plain);
+
+      fonts.changeFont(''); // select a real font (default face, cached)
+      final String picked = await EmojiTextResolver.expand('XYZ');
+      final GeneratedCustomFx second =
+          await generateCustomFx(fx, text: picked);
+
+      expect(second.hexSegments.join() == first.hexSegments.join(), false,
+          reason: 'the selected font must RE-render, not replay the cache');
+      expect(second.frameCount, first.frameCount);
+    } finally {
+      fonts.changeFont(null);
+      await EmojiTextResolver.expand('cleanup');
     }
   });
 }

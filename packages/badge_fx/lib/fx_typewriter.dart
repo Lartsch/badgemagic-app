@@ -61,6 +61,13 @@ List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
   // Python `int(...)` on a non-negative double == truncation toward zero.
   final int typeEnd = (nFrames * 0.62).toInt();
   final int holdEnd = (nFrames * 0.88).toInt();
+  // Cursor spans the FULL string's ink extent (stable while typing;
+  // equals band rows 2..8 for our own 7-row font -> default unchanged,
+  // while taller font canvases get a cursor that matches their caps AND
+  // descenders instead of a fixed 7-row stub).
+  final (int rawExtTop, int rawExtBottom) = inkExtent(renderPixelText(raw));
+  final int cursorTop = math.max(0, 2 + rawExtTop);
+  final int cursorBottom = math.min(_h - 1, 2 + rawExtBottom);
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
@@ -88,7 +95,7 @@ List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
 
       if ((f ~/ 3) % 2 == 0 && cursorX < _wPhys) {
         final int cursorEnd = math.min(_wPhys, cursorX + 4);
-        for (int row = 2; row < 9; row++) {
+        for (int row = cursorTop; row <= cursorBottom; row++) {
           for (int x = cursorX; x < cursorEnd; x++) {
             grid[row][x] = true;
           }

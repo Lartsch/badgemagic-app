@@ -1,0 +1,19 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 44 11"
+    id="vector">
+    <path id="pixel_1_0" fill="#000000" d="M 19 2 L 20 2 L 20 3 L 19 3 Z"/>
+    <path id="pixel_2_0" fill="#000000" d="M 20 2 L 21 2 L 21 3 L 20 3 Z"/>
+    <path id="pixel_3_0" fill="#000000" d="M 21 2 L 22 2 L 22 3 L 21 3 Z"/>
+    <path id="pixel_0_1" fill="#000000" d="M 18 3 L 19 3 L 19 4 L 18 4 Z"/>
+    <path id="pixel_4_1" fill="#000000" d="M 22 3 L 23 3 L 23 4 L 22 4 Z"/>
+    <path id="pixel_1_2" fill="#000000" d="M 19 4 L 20 4 L 20 5 L 19 5 Z"/>
+    <path id="pixel_2_2" fill="#000000" d="M 20 4 L 21 4 L 21 5 L 20 5 Z"/>
+    <path id="pixel_3_2" fill="#000000" d="M 21 4 L 22 4 L 22 5 L 21 5 Z"/>
+    <path id="pixel_2_3" fill="#000000" d="M 20 5 L 21 5 L 21 6 L 20 6 Z"/>
+    <path id="pixel_2_4" fill="#000000" d="M 20 6 L 21 6 L 21 7 L 20 7 Z"/>
+    <path id="pixel_3_4" fill="#000000" d="M 21 6 L 22 6 L 22 7 L 21 7 Z"/>
+    <path id="pixel_2_5" fill="#000000" d="M 20 7 L 21 7 L 21 8 L 20 8 Z"/>
+    <path id="pixel_2_6" fill="#000000" d="M 20 8 L 21 8 L 21 9 L 20 9 Z"/>
+    <path id="pixel_3_6" fill="#000000" d="M 21 8 L 22 8 L 22 9 L 21 9 Z"/>
+</svg>
