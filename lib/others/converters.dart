@@ -60,6 +60,37 @@ class Converters {
     });
   }
 
+  /// Our own `Pixel 5x7` font as an 11-row char matrix: decode through
+  /// `renderPixelText` — the very table the `[T]` animations use, so stock
+  /// and custom animations agree pixel-for-pixel — and centre the 7-row
+  /// glyph at rows 2..8 of the panel canvas (the effects' text band).
+  /// One trailing spacer column keeps character spacing identical to
+  /// `_trimAndPadCharMatrix`'s convention.
+  List<List<bool>> _pixelFontCharMatrix(String char) {
+    final PixelText px = renderPixelText(char);
+    return List<List<bool>>.generate(11, (int row) {
+      final int src = row - 2;
+      final bool inBand = src >= 0 && src < px.rows.length;
+      return List<bool>.generate(px.width + 1,
+          (int c) => c < px.width && inBand && px.rows[src][c]);
+    });
+  }
+
+  /// Rasterises ONE character in the currently-selected font through the
+  /// same TextPainter pipeline stock animations use (cache-shared), then
+  /// trims it exactly like every other char matrix. Lets EmojiTextResolver
+  /// hand an exact charset to the `[T]` effects' glyph registry.
+  Future<List<List<bool>>> renderSelectedFontGlyph(String char) async {
+    final bool hasDescender = "ypgqj".contains(char);
+    final Map<String, dynamic> data = await renderTextToMatrix(
+      char,
+      GetIt.instance<FontProvider>().selectedTextStyle,
+      rows: 11,
+      hasDescender: hasDescender,
+    );
+    return _trimAndPadCharMatrix(data['matrix'] as List<List<bool>>);
+  }
+
   List<List<bool>> _trimAndPadCharMatrix(List<List<bool>> matrix) {
     if (matrix.isEmpty || matrix[0].isEmpty) return matrix;
     final int height = matrix.length;
@@ -255,6 +286,10 @@ class Converters {
 
       final bool hasFrameBreak =
           segments.any((s) => s['type'] == 'frame_break');
+      // `Pixel 5x7` (our own font in the selector) skips TextPainter: its
+      // glyphs come from the same badge_fx table the `[T]` animations use.
+      final bool usePixelFont =
+          GetIt.instance<FontProvider>().selectedFont == pixel5x7Font;
       List<List<bool>> combinedMatrix = List.generate(11, (_) => []);
       int frameStartCol = 0;
 
@@ -266,11 +301,17 @@ class Converters {
           String text = segment['content'];
           for (int i = 0; i < text.length; i++) {
             String char = text[i];
-            bool hasDescender = "ypgqj".contains(char);
-            final matrixData = await renderTextToMatrix(char, style,
-                rows: 11, hasDescender: hasDescender);
-            List<List<bool>> charMatrix = matrixData['matrix'];
-            charMatrix = _trimAndPadCharMatrix(charMatrix);
+            List<List<bool>> charMatrix;
+            if (usePixelFont) {
+              // Our own 5x7 table: decode exactly like the `[T]` effects
+              // do, centred into the 11-row panel canvas.
+              charMatrix = _pixelFontCharMatrix(char);
+            } else {
+              bool hasDescender = "ypgqj".contains(char);
+              final matrixData = await renderTextToMatrix(char, style,
+                  rows: 11, hasDescender: hasDescender);
+              charMatrix = _trimAndPadCharMatrix(matrixData['matrix']);
+            }
             final charWidth = charMatrix.isNotEmpty ? charMatrix[0].length : 0;
             if (hasFrameBreak &&
                 combinedMatrix[0].length - frameStartCol + charWidth > 44) {

@@ -1,6 +1,8 @@
 import 'package:badge_fx/pixel_text.dart';
+import 'package:badgemagic/others/converters.dart';
 import 'package:badgemagic/others/file_helper.dart';
 import 'package:badgemagic/others/image_utils.dart';
+import 'package:badgemagic/providers/font_provider.dart';
 import 'package:badgemagic/providers/inline_image_provider.dart';
 import 'package:get_it/get_it.dart';
 
@@ -44,42 +46,116 @@ class EmojiTextResolver {
       <int, List<List<bool>>>{};
   static final Map<int, Future<void>> _pending = <int, Future<void>>{};
 
+  /// Which font the currently-rasterised charset in [icons] belongs to,
+  /// plus which keys it occupies (so a font switch can clear exactly those
+  /// and nothing else — clipart PUA keys live in the same map).
+  static String? _glyphsFont;
+  static final Set<String> _fontGlyphKeys = <String>{};
+
+  /// Splitflap replaces unlocked chars from this fixed alphabet — those
+  /// must exist in the selected font even when the user never typed them.
+  static const String _scramblePool =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#\$%&*@';
+
+  /// Keeps [icons] in sync with the app's font selector BEFORE the effects
+  /// dispatch (the glyphs ride the same map across the isolate boundary):
+  ///
+  ///  * no font selected, or `Pixel 5x7` chosen -> the charset keys are
+  ///    REMOVED so `renderPixelText` falls back to our baked [font5x7]
+  ///    table — **our own font stays the default of our animations** and
+  ///    behaviour is byte-identical to before this feature;
+  ///  * a real font selected -> its glyphs (typed runes + splitflap's
+  ///    scramble alphabet + '?') are rasterised once through the app's own
+  ///    TextPainter pipeline (cache-shared with stock animations) and put
+  ///    into [icons] under plain chars.
+  static Future<void> _syncFontGlyphs(String text) async {
+    String? selected;
+    try {
+      if (GetIt.instance.isRegistered<FontProvider>()) {
+        selected = GetIt.instance<FontProvider>().selectedFont;
+      }
+    } catch (_) {
+      selected = null;
+    }
+    final bool followSelection = selected != null && selected != pixel5x7Font;
+
+    if (!followSelection || _glyphsFont != selected) {
+      // Deselected or switched: drop the old charset (tracked keys only).
+      for (final String key in _fontGlyphKeys) {
+        icons.remove(key);
+      }
+      _fontGlyphKeys.clear();
+      _glyphsFont = followSelection ? selected : null;
+    }
+    if (!followSelection) return;
+
+    final Set<String> needed = <String>{' ', '?'};
+    for (final int rune in _scramblePool.runes) {
+      needed.add(String.fromCharCode(rune));
+    }
+    for (final int rune in text.runes) {
+      final String ch = String.fromCharCode(rune);
+      if (icons7x7.containsKey(ch)) continue; // emoji: baked table wins
+      if (rune >= 0xE000 && rune <= 0xF8FF) continue; // clipart PUA key
+      needed.add(ch);
+    }
+
+    final Converters converter = Converters();
+    for (final String ch in needed) {
+      if (_fontGlyphKeys.contains(ch) || icons.containsKey(ch)) continue;
+      try {
+        final List<List<bool>> matrix =
+            await converter.renderSelectedFontGlyph(ch);
+        if (matrix.isEmpty || matrix[0].isEmpty) continue;
+        icons[ch] = matrix;
+        _fontGlyphKeys.add(ch);
+      } catch (_) {
+        // Font face unavailable offline: that glyph keeps falling back to
+        // our baked table instead of breaking effect generation.
+      }
+    }
+  }
+
   /// Glyph key for a clipart id: private-use area, far away from any
   /// typed/shortcode character.
   static String _clipartChar(int id) => String.fromCharCode(0xE000 + id);
 
-  /// Expands every `<<id>>` in [raw]. Async only because clipart still has
+  /// Expands every `<<id>>` in [raw] and keeps the selected-font charset
+  /// fresh in the shared glyph map. Async only because clipart still has
   /// to be rasterized on a cache miss; repeated calls are memoized.
   static Future<String> expand(String raw) async {
-    if (!raw.contains('<<')) {
-      registerRuntimeEmojiIcons(icons);
-      return raw;
-    }
-    final StringBuffer out = StringBuffer();
-    int last = 0;
-    for (final Match m in _placeholder.allMatches(raw)) {
-      final String head = raw.substring(last, m.start);
-      final int id = int.parse(m.group(1)!);
-      last = m.end;
+    String resolved = raw;
+    if (raw.contains('<<')) {
+      final StringBuffer out = StringBuffer();
+      int last = 0;
+      for (final Match m in _placeholder.allMatches(raw)) {
+        final String head = raw.substring(last, m.start);
+        final int id = int.parse(m.group(1)!);
+        last = m.end;
 
-      String? replacement;
-      if (id >= pixelEmojiIdBase) {
-        final int idx = id - pixelEmojiIdBase;
-        if (idx >= 0 && idx < pixelEmojiChars.length) {
-          replacement = pixelEmojiChars[idx];
+        String? replacement;
+        if (id >= pixelEmojiIdBase) {
+          final int idx = id - pixelEmojiIdBase;
+          if (idx >= 0 && idx < pixelEmojiChars.length) {
+            replacement = pixelEmojiChars[idx];
+          }
+        } else {
+          await _ensureVectorGlyph(id);
+          if (icons.containsKey(_clipartChar(id))) {
+            replacement = _clipartChar(id);
+          }
         }
-      } else {
-        await _ensureVectorGlyph(id);
-        if (icons.containsKey(_clipartChar(id))) {
-          replacement = _clipartChar(id);
-        }
+        out.write(head);
+        if (replacement != null) out.write(replacement);
       }
-      out.write(head);
-      if (replacement != null) out.write(replacement);
+      out.write(raw.substring(last));
+      resolved = out.toString();
     }
-    out.write(raw.substring(last));
+    // Both paths sync: even a placeholder-free message must follow the
+    // font selector (and a deselection must CLEAR the charset).
+    await _syncFontGlyphs(resolved);
     registerRuntimeEmojiIcons(icons);
-    return out.toString();
+    return resolved;
   }
 
   /// Rasterizes and caches the clipart glyph for [id] once.

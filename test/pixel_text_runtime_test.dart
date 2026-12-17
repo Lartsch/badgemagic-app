@@ -174,6 +174,79 @@ void main() {
       registerRuntimeEmojiIcons(<String, List<List<bool>>>{});
     }
   });
+
+  test('F1 invariant: selected-font glyphs override font5x7, and clearing '
+      'them restores the byte-identical default', () {
+    const String sample = 'Hello 38C3!';
+    final List<List<bool>> beforeRows = renderPixelText(sample)
+        .rows
+        .map((List<bool> r) => List<bool>.of(r))
+        .toList();
+    final int beforeWidth = renderPixelText(sample).width;
+
+    // A 7-wide x 11-row canvas glyph for 'A' — unlike font5x7's 5px 'A',
+    // so the override is observable in width math too.
+    final List<List<bool>> canvas = List<List<bool>>.generate(
+        11, (int r) => List<bool>.generate(7, (int c) => (r + c) % 3 == 0));
+    registerRuntimeEmojiIcons(<String, List<List<bool>>>{'A': canvas});
+    try {
+      final PixelText over = renderPixelText('A');
+      expect(over.width, 7, reason: 'budget must see the SELECTED width');
+      expect(over.tall.length, 1);
+      expect(over.tall[0].height, 11); // canvas rides at full height
+      for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < 7; c++) {
+          expect(over.rows[r][c], false,
+              reason: 'font canvas rides tall, band stays empty');
+        }
+      }
+      // Mixed string: override 'A' (tall) + font5x7 'B' (band) side by
+      // side — both glyph sources coexist in one banner.
+      final mixed = renderPixelText('AB');
+      expect(mixed.tall.length, 1);
+      expect(mixed.rows[0][8], true); // B starts after A(7) + spacer
+
+      // CLEARING: byte-identical to the pre-registration default — the
+      // whole feature is a no-op without a selected font.
+      registerRuntimeEmojiIcons(<String, List<List<bool>>>{});
+      expect(renderPixelText(sample).width, beforeWidth);
+      expect(
+          renderPixelText(sample).rows,
+          equals(beforeRows),
+          reason: 'no_FONT selection must be byte-identical to font5x7');
+    } finally {
+      registerRuntimeEmojiIcons(<String, List<List<bool>>>{});
+    }
+  });
+
+  test('F1 invariant: pixel-based limits (textPx/fitText/clamp) work over '
+      'selected-font glyphs without touching TEXT_PX_LIMITS', () {
+    final List<List<bool>> wide = List<List<bool>>.generate(
+        11, (_) => List<bool>.filled(9, true)); // 9px 'A' canvas
+    registerRuntimeEmojiIcons(<String, List<List<bool>>>{'A': wide});
+    try {
+      expect(textPx('A'), 9); // budgets measure RENDERED pixels
+      expect(textPx('AB'), 9 + 1 + 5); // + spacer + font5x7 'B' (5)
+      // fitText crops on GLYPH boundaries against the real width:
+      final (PixelText part, String cropped) = fitText('AA', 12);
+      expect(cropped, 'A'); // 19px pair vs 12px budget -> whole glyphs only
+      expect(part.width, 9);
+      // The table itself is untouched (animation-side compatibility):
+      expect(TEXT_PX_LIMITS, <String, int>{
+        'sinescroll': 220,
+        'typewriter': 76,
+        'splitflap': 44,
+        'sparkle': 220,
+        'glitch': 44,
+      });
+      // clamp applies px budgets to whatever font is registered:
+      final String? clamped = clampTextForEffect('splitflap', 'AAAA AAAA');
+      expect(clamped, isNotNull);
+      expect(textPx(clamped!), lessThanOrEqualTo(44));
+    } finally {
+      registerRuntimeEmojiIcons(<String, List<List<bool>>>{});
+    }
+  });
 }
 
 int _litCount(PixelText bmp) {

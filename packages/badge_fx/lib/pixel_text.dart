@@ -77,6 +77,32 @@ int Function(TallGlyph, int) centeredOnBand(int bandTop, int bandHeight) =>
     (TallGlyph glyph, int row) =>
         bandTop + ((bandHeight - glyph.height) >> 1) + row;
 
+/// Appends one runtime glyph's signed columns to [cols]: matrices >7 rows
+/// leave their band columns empty and ride in [tall] at natural size;
+/// shorter ones fill the band top-aligned. Shared by the clipart and
+/// selected-font registries.
+void _addRuntimeGlyph(List<List<bool>> cols, List<TallGlyph> tall,
+    List<List<bool>> glyph) {
+  final int glyphRows = glyph.length;
+  if (glyphRows > _textRows) {
+    // Too tall for the band: full-height companion. Its strip columns
+    // stay empty in `rows` so scroll/width math is untouched; each
+    // effect composites it via blitTallColumn at natural size.
+    final int startCol = cols.length;
+    for (int c = 0; c < glyph[0].length; c++) {
+      cols.add(List<bool>.filled(_textRows, false));
+    }
+    tall.add(TallGlyph(startCol, glyph));
+  } else {
+    for (int c = 0; c < glyph[0].length; c++) {
+      cols.add(<bool>[
+        for (int r = 0; r < _textRows; r++)
+          (r < glyphRows && glyph[r][c]),
+      ]);
+    }
+  }
+}
+
 /// Compose the companion glyph covering strip column [stripCol] into
 /// [grid] column [gridCol]. [rowOf] maps a glyph row to a grid row;
 /// out-of-range rows are clipped by [grid] (the panel edge).
@@ -226,7 +252,11 @@ final List<String> pixelEmojiChars =
 /// effects, so EVERY consumer that shapes text (renderPixelText, and width
 /// derived via [textPx]/[fitText] - the single catch point for width
 /// calculation & the effects' text budgets) sees them with no further
-/// plumbing. Empty by default: CLI behaviour is unchanged.
+/// plumbing. Keys may be clipart PUA chars OR plain TEXT chars (when the
+/// app user picks a real font, the app rasterises that font's charset into
+/// the same map so `[T]` effects follow the selection). The map is empty
+/// by default: CLI, tests and the app's own default keep rendering our
+/// baked [font5x7] table.
 Map<String, List<List<bool>>> _runtimeEmojiIcons = <String, List<List<bool>>>{};
 
 /// Registers (or replaces) the runtime glyph registry. The app passes one
@@ -306,26 +336,9 @@ PixelText renderPixelText(String text) {
       }
       cols.add(_spacer);
     } else if (_runtimeEmojiIcons[ch] != null) {
-      // Runtime glyph (app clipart): direct pixel matrix, natural width.
-      final List<List<bool>> glyph = _runtimeEmojiIcons[ch]!;
-      final int glyphRows = glyph.length;
-      if (glyphRows > _textRows) {
-        // Too tall for the band: full-height companion. Its strip columns
-        // stay empty in `rows` so scroll/width math is untouched; each
-        // effect composites it via blitTallColumn at natural size.
-        final int startCol = cols.length;
-        for (int c = 0; c < glyph[0].length; c++) {
-          cols.add(List<bool>.filled(_textRows, false));
-        }
-        tall.add(TallGlyph(startCol, glyph));
-      } else {
-        for (int c = 0; c < glyph[0].length; c++) {
-          cols.add(<bool>[
-            for (int r = 0; r < _textRows; r++)
-              (r < glyphRows && glyph[r][c]),
-          ]);
-        }
-      }
+      // Runtime glyph (clipart PUA char, or a selected-font TEXT glyph the
+      // app rasterised): direct pixel matrix, natural width/height.
+      _addRuntimeGlyph(cols, tall, _runtimeEmojiIcons[ch]!);
       cols.add(_spacer);
     } else {
       final List<int>? glyph = font5x7[ch.toUpperCase()] ?? font5x7['?'];

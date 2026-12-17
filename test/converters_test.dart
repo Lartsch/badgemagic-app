@@ -84,4 +84,33 @@ void main() {
       fonts.changeFont(null);
     }
   });
+
+  test('Pixel 5x7 in the normal selector drives stock default animations '
+      'from OUR table (distinct from charCodes and TextPainter)', () async {
+    _ensureLocator();
+    final FontProvider fonts = GetIt.instance<FontProvider>();
+    final Converters converters = Converters();
+
+    fonts.changeFont(null);
+    final List<String> charCodes = await converters.messageTohex('AB', false);
+    fonts.changeFont('');
+    final List<String> painted = await converters.messageTohex('AB', false);
+    fonts.changeFont(pixel5x7Font);
+    try {
+      final List<String> ours = await converters.messageTohex('AB', false);
+      final List<String> withEmoji =
+          await converters.messageTohex('AB<<1000>>', false);
+
+      expect(ours, isNotEmpty);
+      expect(ours, isNot(equals(charCodes)), // stock badge table
+          reason: 'Pixel 5x7 must decode our own glyphs');
+      expect(ours, isNot(equals(painted))); // TextPainter face
+      // `<<id>>` image segments still parse beside our-font text: they
+      // add real columns (exact rocket bytes are pinned on the
+      // default-font path test above; here the strip offset differs).
+      expect(withEmoji, isNot(equals(ours)));
+    } finally {
+      fonts.changeFont(null);
+    }
+  });
 }
