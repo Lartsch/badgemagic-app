@@ -107,7 +107,9 @@ String expandBakedPlaceholders(
     final List<List<bool>> prepared =
         prepareClipartGlyph(decodeGlyph(baked.rows));
     if (prepared.isEmpty) continue;
-    glyphSink[String.fromCharCode(0xE000 + id)] = prepared;
+    final String pua = String.fromCharCode(0xE000 + id);
+    glyphSink[pua] = prepared;
+    out.write(pua); // the marker becomes its private-use char IN the text
   }
   out.write(text.substring(last));
   return out.toString();

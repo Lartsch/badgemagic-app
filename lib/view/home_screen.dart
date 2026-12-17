@@ -11,6 +11,7 @@ import 'package:badgemagic/others/custom_fx.dart';
 import 'package:badgemagic/others/emoji_text_resolver.dart';
 import 'package:badgemagic/others/globals.dart';
 import 'package:badgemagic/others/image_utils.dart';
+import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/others/toast_utils.dart';
 import 'package:badgemagic/badge_effect/flash_effect.dart';
 import 'package:badgemagic/badge_effect/invert_led_effect.dart';
@@ -108,6 +109,11 @@ class _HomeScreenState extends State<HomeScreen>
   /// user types (each keystroke = a fresh 120-frame generation).
   Timer? _textFxRefreshTimer;
   int _textFxRefreshSeq = 0;
+  // F3 live overflow warning (red symbol -> popup on the input bar):
+  // message text, and a seq guarding the async recompute against
+  // faster keystrokes.
+  String? _textOverflowMsg;
+  int _textOverflowSeq = 0;
 
   static const _hardwareVariantKey = 'firmware_hardware_variant';
 
@@ -426,6 +432,7 @@ class _HomeScreenState extends State<HomeScreen>
         animationProvider.isEffectActive(InvertLEDEffect()),
       );
       setState(() => _selectedFxId = null);
+      unawaited(_updateTextWarning());
       return;
     }
     final String typed = inlineImageController.text;
@@ -443,8 +450,13 @@ class _HomeScreenState extends State<HomeScreen>
       inlineImageController.clear();
     }
     try {
-      final GeneratedCustomFx generated = await generateCustomFx(fx,
-          text: fx.text ? await EmojiTextResolver.expand(typed) : null);
+      // Expand FIRST: it also installs the live glyph registry (selected
+      // font + clipart) main-side, so the crop info below measures what
+      // the effect will really draw - real px, no character estimates.
+      final String? expanded =
+          fx.text ? await EmojiTextResolver.expand(typed) : null;
+      final GeneratedCustomFx generated =
+          await generateCustomFx(fx, text: expanded);
       if (!mounted) return;
       animationProvider.playCustomFx(
         id: fx.id,
@@ -454,6 +466,10 @@ class _HomeScreenState extends State<HomeScreen>
             customFxPreviewIntervalMs(speedDialProvider.getOuterValue()),
       );
       setState(() => _selectedFxId = fx.id);
+      // raw text, NOT `expanded`: _updateTextWarning expands itself and
+      // must see what the user actually typed (expand() is idempotent but
+      // double-expansion is wasted work and muddies the contract).
+      unawaited(_updateTextWarning(fx.text ? typed : null));
     } catch (e) {
       debugPrint('Failed to load custom FX: ${fx.id} -> $e');
     }
@@ -461,6 +477,40 @@ class _HomeScreenState extends State<HomeScreen>
 
   /// Debounced: re-renders the active text-based effect with the freshly
   /// typed text, keeping the selection (and the top preview) alive.
+  /// F3 live text-overflow warning - replaces toasts (user 2026-12-17).
+  /// Recomputes [textCropInfo] for the SELECTED [TEXT] effect against the
+  /// live glyph registry and drives the red symbol + popup on the input
+  /// bar. Shares the preview's trigger: called from [handleTextChange]
+  /// (the same listener that re-renders the preview), on effect
+  /// selection/deselection and on font switches.
+  Future<void> _updateTextWarning([String? rawText]) async {
+    final int seq = ++_textOverflowSeq;
+    final CustomFx? fx = _selectedFxId == null
+        ? null
+        : customFxById(_selectedFxId!);
+    String? msg;
+    if (fx != null && fx.text && animationProvider.isCustomFxActive) {
+      final String raw = rawText ?? inlineImageController.text;
+      if (raw.trim().isNotEmpty) {
+        try {
+          final String expanded = await EmojiTextResolver.expand(raw);
+          final (int, int, String)? crop =
+              textCropInfo(fx.id, expanded);
+          if (crop != null) {
+            msg = l10n.customFxTextCropped(crop.$1.toString(),
+                crop.$2.toString(), fx.name, crop.$3);
+          }
+        } catch (_) {
+          msg = null; // never warn on a measurement hiccup
+        }
+      }
+    }
+    if (!mounted || seq != _textOverflowSeq) return;
+    if (msg != _textOverflowMsg) {
+      setState(() => _textOverflowMsg = msg);
+    }
+  }
+
   void _scheduleTextFxRefresh(String text) {
     _textFxRefreshTimer?.cancel();
     final int seq = ++_textFxRefreshSeq;
@@ -535,6 +585,7 @@ class _HomeScreenState extends State<HomeScreen>
                       });
                     },
                     onFontChanged: () {
+                      unawaited(_updateTextWarning());
                       if (animationProvider.isCustomFxActive) {
                         // A RUNNING [T] effect must re-render in the new
                         // font (used to early-return -> nothing happened),
@@ -554,6 +605,7 @@ class _HomeScreenState extends State<HomeScreen>
                         animationProvider.isEffectActive(InvertLEDEffect()),
                       );
                     },
+                    overflowMessage: _textOverflowMsg,
                   );
                   final clipartPicker = AnimatedSize(
                     duration: const Duration(milliseconds: 300),
@@ -1442,6 +1494,10 @@ class _HomeScreenState extends State<HomeScreen>
     final bool keepTextFx = activeFx != null &&
         activeFx.text &&
         animationProvider.isCustomFxActive;
+
+    // Live warning follows the SAME text-change trigger (fires even when
+    // no [T] effect is active - the symbol must clear itself).
+    unawaited(_updateTextWarning(currentText));
 
     if (keepTextFx && currentText != previousText) {
       _scheduleTextFxRefresh(currentText);

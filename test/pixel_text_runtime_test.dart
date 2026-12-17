@@ -118,7 +118,8 @@ void main() {
       // it. (Glyph strip cols = 6..9.)
       final Map<String, List<List<List<bool>>> Function(int)> effects =
           <String, List<List<List<bool>>> Function(int)>{
-        // per-col y(f0,c6) = 4 -> band 4..10, companion rows 3..10.
+        // F5 (motion floor): fixture inkH=9 -> amp floor 2 (was 1):
+        // y(f0,c6) = fRound(2+2*sin(1.32)) = 4 -> companion rows 4..10.
         'sinescroll': (n) => fxSinescroll(nFrames: n, text: 'A\u{E004}B'),
         // typed+complete at f15 (typeEnd 14 < 15 < holdEnd 21), c0 = 11.
         'typewriter': (n) => fxTypewriter(nFrames: n, text: 'A\u{E004}B'),
@@ -134,8 +135,8 @@ void main() {
       // (frame, row, col) probes literal-computed above per effect.
       final Map<String, List<List<int>>> probes = <String, List<List<int>>>{
         'sinescroll': <List<int>>[
-          <int>[0, 3, 6], // above band (4..10 at col 6)
-          <int>[0, 10, 6], // below band
+          <int>[0, 4, 6], // top of the companion (rows 4..10 at col 6)
+          <int>[0, 10, 6], // bottom of the companion
         ],
         'typewriter': <List<int>>[
           <int>[15, 1, 17],
@@ -238,6 +239,8 @@ void main() {
         'splitflap': 44,
         'sparkle': 220,
         'glitch': 44,
+        'bounce': 42, // review round: was missing -> help promised 42px
+                      // but no crop notice could ever fire for bounce
       });
       // clamp applies px budgets to whatever font is registered:
       final String? clamped = clampTextForEffect('splitflap', 'AAAA AAAA');

@@ -8,6 +8,7 @@
 /// Reference:
 /// ```python
 /// FONT_5X7 = {...}        # 95 glyphs, 0x20..0x7E, 5 bytes each (column-major)
+///                           + our V2 lowercase a-z (121 entries total)
 /// ICONS_7X7 = {...}       # 20 emoji, 7 bytes each
 /// SHORTCODES = {...}      # ':code:' -> emoji
 /// def render_pixel_text(text): ...   # -> bool array shaped (7, W)
@@ -234,6 +235,43 @@ const Map<String, List<int>> font5x7 = <String, List<int>>{
   '|': <int>[0x00, 0x00, 0x7F, 0x00, 0x00],
   '}': <int>[0x00, 0x41, 0x7F, 0x08, 0x00],
   '~': <int>[0x08, 0x04, 0x08, 0x10, 0x08],
+  // V2 ROUND 4 - FINAL (3 rounds of hand-drawn glyphs failed user review:
+  // "weird spacing" -> "y not visible" -> "p floats" -> "it got worse").
+  // ADOPTED the lowercase from the SAME CLASSIC 5x7 family our caps come
+  // from (O/H/K/L byte-identical to ours; A/S/M differ only by variant) -
+  // Adafruit glcdfont's classic 'Standard ASCII 5x7 font' (BSD-style,
+  // credited) - the field-proven glyphs of millions of LED/LCD displays.
+  // This set already encodes every lesson: standoff stems (p/q never read
+  // as o), j = right dot + left foot (never i), g = bowl + hook down to
+  // the baseline, y = diagonal + planted legs, serifed i/l/t, bottoms
+  // inked through baseline row 6. Mono 5x7 contract intact: 26 x 5 cols
+  // -> textPx('a'..'z') == textPx('A'..'Z') == 155, goldens frozen.
+  'a': <int>[0x20, 0x54, 0x54, 0x78, 0x40],
+  'b': <int>[0x7F, 0x28, 0x44, 0x44, 0x38],
+  'c': <int>[0x38, 0x44, 0x44, 0x44, 0x28],
+  'd': <int>[0x38, 0x44, 0x44, 0x28, 0x7F],
+  'e': <int>[0x38, 0x54, 0x54, 0x54, 0x18],
+  'f': <int>[0x00, 0x08, 0x7E, 0x09, 0x02],
+  'g': <int>[0x18, 0xA4, 0xA4, 0x9C, 0x78],
+  'h': <int>[0x7F, 0x08, 0x04, 0x04, 0x78],
+  'i': <int>[0x00, 0x44, 0x7D, 0x40, 0x00],
+  'j': <int>[0x20, 0x40, 0x40, 0x3D, 0x00],
+  'k': <int>[0x7F, 0x10, 0x28, 0x44, 0x00],
+  'l': <int>[0x00, 0x41, 0x7F, 0x40, 0x00],
+  'm': <int>[0x7C, 0x04, 0x78, 0x04, 0x78],
+  'n': <int>[0x7C, 0x08, 0x04, 0x04, 0x78],
+  'o': <int>[0x38, 0x44, 0x44, 0x44, 0x38],
+  'p': <int>[0xFC, 0x18, 0x24, 0x24, 0x18],
+  'q': <int>[0x18, 0x24, 0x24, 0x18, 0xFC],
+  'r': <int>[0x7C, 0x08, 0x04, 0x04, 0x08],
+  's': <int>[0x48, 0x54, 0x54, 0x54, 0x24],
+  't': <int>[0x04, 0x04, 0x3F, 0x44, 0x24],
+  'u': <int>[0x3C, 0x40, 0x40, 0x20, 0x7C],
+  'v': <int>[0x1C, 0x20, 0x40, 0x20, 0x1C],
+  'w': <int>[0x3C, 0x40, 0x30, 0x40, 0x3C],
+  'x': <int>[0x44, 0x28, 0x10, 0x28, 0x44],
+  'y': <int>[0x4C, 0x50, 0x20, 0x10, 0x0C],
+  'z': <int>[0x44, 0x64, 0x54, 0x4C, 0x44],
 };
 
 /// 7x7 pixel emojis/icons, keyed by their full String (astral-plane emoji
@@ -305,8 +343,9 @@ const List<bool> _spacer =
 ///  * icons are 7 columns + 1 spacer column (bit 6 = leftmost),
 ///  * the trailing spacer is popped (unless the string renders empty, which
 ///    yields a 7x1 all-false matrix),
-///  * unknown characters fall back to the `?` glyph (case-folded lookup for
-///    ASCII via `toUpperCase()`).
+///  * ASCII has LOWER-case glyphs of its own (V2); the fold to uppercase
+///    only remains as a fallback for characters missing from the table,
+///    then unknown characters fall back to the `?` glyph.
 ///
 /// Space characters: only the banner-effects' padding relies on width, the
 /// glyph itself is blank either way.
@@ -335,7 +374,11 @@ PixelText renderPixelText(String text) {
       _addRuntimeGlyph(cols, tall, _runtimeEmojiIcons[ch]!);
       cols.add(_spacer);
     } else {
-      final List<int>? glyph = font5x7[ch.toUpperCase()] ?? font5x7['?'];
+      // Exact key first (V2: lowercase has OWN glyphs now); the
+      // uppercase fold survives as fallback for anything the table
+      // still lacks, then '?'.
+      final List<int>? glyph =
+          font5x7[ch] ?? font5x7[ch.toUpperCase()] ?? font5x7['?'];
       // Each byte is one column; bit 0 (LSB) is the top row.
       for (final int byte in glyph!) {
         cols.add(<bool>[
@@ -412,7 +455,9 @@ const int READABLE_PX = 5 * _wPhys;
 ///  * ticker (sinescroll) -> one lap per loop, >5 panels unreadable,
 ///  * terminal line (typewriter) -> whole line readable in the hold,
 ///  * centered boards (splitflap/glitch) -> STRICT screen-width caps,
-///  * bounce has no cap here (its own `fitText(msg, W_PHYS - 2)` caps it).
+///  * bounce -> its own historical `fitText(msg, W_PHYS - 2)` cap, pinned
+///    here too so the crop notice and the pre-clamp agree with the render
+///    (was missing -> help said 42px but no notice ever fired).
 // ignore: constant_identifier_names — historical snake_case name kept.
 const Map<String, int> TEXT_PX_LIMITS = <String, int>{
   'sinescroll': READABLE_PX, // scrolls; 5 panels/lap max
@@ -420,6 +465,7 @@ const Map<String, int> TEXT_PX_LIMITS = <String, int>{
   'splitflap': _wPhys, // strictly screen width (44px), no ticker
   'sparkle': READABLE_PX, // keeps its scroller, SAME readability cap
   'glitch': _wPhys, // full-bleed reveal, never scrolls
+  'bounce': _wPhys - 2, // 42px: matches fxBounce's own fitText(msg, W..-2)
 };
 
 /// Python `str.isspace()` — the exact set `str.strip()` removes.
@@ -477,6 +523,23 @@ String _pyRepr(String s) {
 String? textClampNotice(String? name, String? text) =>
     _clampTextForEffect(name, text).$2;
 
+/// Real, FONT-AWARE overflow data for user-facing surfaces (F3): how wide
+/// the typed text renders in the CURRENT glyph registry (app: selected
+/// Google font + clipart; CLI: --font face + baked clipart) vs what
+/// [name] can show, plus the cropped form this effect will actually play.
+///
+/// Returns `(neededPx, limitPx, cropped)` when the text overflows -
+/// `null` when it fits, no budget applies, or [text] is empty. The px
+/// numbers come from the SAME `fitText`/`renderPixelText` path the effects
+/// consume, never from character counts.
+(int, int, String)? textCropInfo(String? name, String? text) {
+  final int? limit = name == null ? null : TEXT_PX_LIMITS[name];
+  if (text == null || text.isEmpty || limit == null) return null;
+  final int needed = renderPixelText(text).width;
+  if (needed <= limit) return null;
+  return (needed, limit, clampTextForEffect(name, text)!);
+}
+
 /// Effect helper `clamp_text_for_effect` (returns only the cropped
 /// text; use [textClampNotice] for the stderr-headsup, if any).
 ///
@@ -507,11 +570,13 @@ String? clampTextForEffect(String? name, String? text) =>
       }
     }
     final int fullW = renderPixelText(text).width;
-    // Matches the original reference print (no trailing period).
+    // Head mirrors the reference print; the tail is effect-NEUTRAL (the
+    // old 'sinescroll takes a long banner.' claimed a ticker for every
+    // [T] effect, typewriter/splitflap/glitch/bounce included).
     final String notice =
         '[!] --text renders ${fullW}px but $name shows at most '
-        '${limit}px on screen; showing ${_pyRepr(cropped)} there - '
-        'sinescroll takes a long banner.';
+        '${limit}px on screen; showing ${_pyRepr(cropped)} there '
+        '(cropped to fit, never rejected).';
     return (cropped, notice);
   }
   return (cropped, null);

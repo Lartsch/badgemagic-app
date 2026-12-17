@@ -45,9 +45,16 @@ List<List<List<bool>>> fxSinescroll({required int nFrames, String? text}) {
   // `amp + amp*sin == 2.0 + 2.0*sin` bit-for-bit -> default output and
   // goldens unchanged; the ink-relative shift keeps every glyph inside
   // rows 0..10 for ANY font.
+  //
+  // F5 (2026-12-17, user rule): MOTION WINS. The pure-containment
+  // amplitude died at inkH=11 (full-height emoji -> sine gone). Floor
+  // the amplitude at the DEFAULT wave's 2.0: taller canvases now shear
+  // ±2 rows and are allowed to kiss off-panel at the wave extremes;
+  // containment only ever reigned where it didn't kill motion. The
+  // floor is a no-op for inkH<=7 (amp >= 2 already) -> goldens frozen.
   final (int inkTop, int inkBottom) = inkExtent(banner);
   final int inkH = inkBottom - inkTop + 1;
-  final double amp = (_h - inkH) / 2.0;
+  final double amp = math.max(2.0, (_h - inkH) / 2.0);
 
   final List<List<List<bool>>> frames = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {

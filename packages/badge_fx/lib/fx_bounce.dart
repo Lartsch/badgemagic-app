@@ -60,9 +60,14 @@ List<List<List<bool>>> fxBounce({required int nFrames, String? text}) {
   final (int inkTop, int inkBottom) = inkExtent(bmp);
   final int inkH = inkBottom - inkTop + 1;
   // Travel room = what the panel has LEFT after the actual ink height.
-  // 0 (not 1) row of travel when ink fills all 11 rows: a forced 1-row
-  // bounce would clip its bottom row off-panel.
-  final int maxY = math.max(0, _h - inkH);
+  // F5 (2026-12-17, user rule): MOTION WINS - the pure-containment
+  // value froze at 0 for inkH=11 (full-height logo = statuette). Floor
+  // the travel at 2 rows: the logo hops with a deliberate off-panel
+  // kiss at the extremes (rows dip below the panel edge, per the user:
+  // "full height content can go off-screen to allow effects").
+  // InkH<=9 already had >= 2 rows -> floor is a no-op there, and the
+  // default 7-row band keeps its exact 4 -> goldens frozen.
+  final int maxY = math.max(2, _h - inkH);
   final bool wrap = bw > _wPhys ~/ 2;
   final int maxX = wrap ? _wPhys - 1 : math.max(1, _wPhys - bw);
   // Sweeps per loop: integers only, so the loop seam lines up exactly. Chosen

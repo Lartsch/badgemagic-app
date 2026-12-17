@@ -55,7 +55,22 @@ void main() {
     }
   });
 
-  test('pad-seam and out-of-range ids DROP (app parity, no syntax leaks)',
+    test('MULTI-id line expands char-for-char (user repro: 160+162)', () {
+    final Map<String, List<List<bool>>> sink =
+        <String, List<List<bool>>>{};
+    final String expanded =
+        expandBakedPlaceholders('<<160>> <<162>>', sink);
+    expect(
+        expanded,
+        '${String.fromCharCode(0xE000 + 160)} '
+        '${String.fromCharCode(0xE000 + 162)}');
+    expect(sink.length, 2);
+    expect(expanded.trim().isNotEmpty, isTrue,
+        reason: 'must NOT look empty - effects treat blank/whitespace '
+            'text as "use the default message" (the escaped bug)');
+  });
+
+test('pad-seam and out-of-range ids DROP (app parity, no syntax leaks)',
       () {
     final Map<String, List<List<bool>>> sink =
         <String, List<List<bool>>>{};

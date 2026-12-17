@@ -256,12 +256,22 @@ Examples:
       <String, List<List<bool>>>{};
   final String? expandedText =
       text == null ? null : expandBakedPlaceholders(text, bakedGlyphs);
+  if (text != null && text.trim().isNotEmpty &&
+      (expandedText == null || expandedText.trim().isEmpty)) {
+    // e.g. -t '<<9999>>': numeric id, not in the bundle -> dropped ->
+    // the effects would fall back to their DEFAULT message with zero
+    // feedback (user-trap E2b; non-numeric '<<text>>' stays literal).
+    final String oneLine = text.replaceAll(RegExp(r'[\r\n]'), ' ');
+    stderr.writeln('[!] --text "$oneLine" has no visible content after <<id>> '
+        'expansion - [TEXT] effects fall back to their default message.');
+  }
 
   // F4: app's font selector reproduced CLI-side. Pixel 5x7 (or no --font)
   // keeps our baked font5x7 as the effect face - byte-identical default.
   final String? fontName = a['font'] as String?;
+  BadgeFontSpec? spec;
   if (fontName != null) {
-    final BadgeFontSpec? spec = badgeFontSpecByName(fontName);
+    spec = badgeFontSpecByName(fontName);
     if (spec == null) {
       fail('--font must be one of: '
           '${badgeFontSpecs.map((BadgeFontSpec f) => f.family).join(", ")}');
@@ -278,6 +288,19 @@ Examples:
     }
   }
   if (text != null && text.isNotEmpty) {
+    // Font-aware crop REPORT (F3): measures through the LIVE registry
+    // (baked clipart + --font glyphs, just like the effects) and prints
+    // the real px numbers instead of any 5x7 character estimate.
+    registerRuntimeEmojiIcons(bakedGlyphs);
+    final String faceTag =
+        spec != null && spec.sourceSha256 != null ? '[${spec.family}] ' : '';
+    for (final String id in resolved) {
+      if (!customFxById(id)!.text) continue;
+      final String? notice =
+          textClampNotice(id, expandedText ?? '');
+      if (notice != null) stderr.writeln('$faceTag$notice');
+    }
+
     final List<String> ignored =
         resolved.where((n) => !customFxById(n)!.text).toList();
     if (ignored.isNotEmpty) {
@@ -654,11 +677,14 @@ void printList() {
   print('\nPortrait effects - badge held VERTICALLY, drawn 11 wide x 44 tall;');
   print('--preview and --gif rotate them upright (flash layout is unchanged):\n');
   print('  ${portraits.join(", ")}');
-  print('\nPer-effect --text budgets (rendered px, Emoji-aware):\n');
-  print('  sinescroll          220px ~ 36 chars  (ticker: one lap per loop)');
-  print('  typewriter           76px ~ 12 chars  (full line fits the hold)');
-  print('  bounce/splitflap/sparkle  42px ~ 7 glyphs  (centered, no scrolling)');
-  print('  glitch               44px ~ 7 glyphs  (centered reveal)');
+  print('\nPer-effect --text budgets, measured in RENDERED pixels for the');
+  print('face you pick - no character math; a run prints a real notice per');
+  print('effect whenever the chosen face overflows a budget (cropped to fit,');
+  print('never rejected):\n');
+  print('  sinescroll/sparkle  220px  (ticker: one lap per loop)');
+  print('  typewriter            76px  (whole line within the hold)');
+  print('  splitflap/glitch      44px  (strict screen width)');
+  print('  bounce                42px  (own fitText cap, no scrolling)');
   print('\nNote: badge speed 1..8 plays at roughly 1.2, 1.3, 2.0, 2.4, 2.8, 4.5, 7.5 and 15 FPS,');
   print('so --preview/--gif at 18 FPS runs a little faster than the hardware will.');
   print('\nExamples:');

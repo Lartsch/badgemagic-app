@@ -41,8 +41,8 @@ const int _h = 11;
 ///             start = max(0, (bw - W_PHYS) // 2)
 ///             dw = min(bw - start, W_PHYS)
 ///             grid[2 : 2 + bh, 0 : dw] = bmp[:, start:start + dw]
-///         if f < lock_end and f % 2 == 0:
-///             grid[5, ::2] = False
+///         if f < lock_end and f % 2 == 0:   # (shimmer - NOT ported, see
+///             grid[5, ::2] = False          #  fxSplitflap below)
 ///         frames.append(grid)
 ///     return frames
 /// ```
@@ -108,12 +108,13 @@ List<List<List<bool>>> fxSplitflap({required int nFrames, String? text}) {
       }
     }
 
-    // Shimmer: clear every even column of row 5 until the lock-in point.
-    if (f < lockEnd && f % 2 == 0) {
-      for (int c = 0; c < _wPhys; c += 2) {
-        grid[5][c] = false;
-      }
-    }
+    // The pre-lock SHIMMER is REMOVED (user verdict 2026-12-17, FINAL:
+    // "remove the shimmer again, its still not fixed and got even worse -
+    // not worth the time right now"). Two fixes were tried - frozen
+    // ink-row (parked flicker) and sweeping glint (still wrong) - so the
+    // python-port half-row blink is gone entirely. The board keeps its
+    // scramble tumble + staggered lock; pre-lock frames now differ only
+    // by character state. Fixture re-blessed.
     frames.add(grid);
   }
   return frames;

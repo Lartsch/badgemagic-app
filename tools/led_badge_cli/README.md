@@ -28,6 +28,12 @@ led-badge --list                                 # 67 effects, speeds, descripti
 led-badge flythrough fire --preview              # in-terminal LED simulator
 led-badge marquee -t '38C3 🚀' --gif             # + scaled GIF export
 led-badge plasma --outdir out_badge              # spritesheet PNG(s), 48px stride
+led-badge --fonts                                # 8 faces + sha pins (F4)
+led-badge sinescroll -t '38C3' --font Roboto --preview
+                                      # render with the app's font selector
+                                      # pick (TTFs download on demand + cache
+                                      # like google_fonts; byte-pinned to the
+                                      # exact bytes the app flashes)
 led-badge moon palm --playlist --frames 10       # one merged slot
 led-badge twister -t 'HI' --flash --speed 6      # NATIVE libusb flash
 led-badge twister --flash-python                 # legacy: python flasher

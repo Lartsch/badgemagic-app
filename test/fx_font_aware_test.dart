@@ -101,23 +101,74 @@ void main() {
     expect(touchedFloor, true);
   });
 
-  test('bounce: a full-height logo NEVER loses rows to the panel edges', () {
-    // Nearly full-width block: inkH = 11 -> no vertical room, and every
-    // frame must show ink touching BOTH panel rows 0 and 10 (the old
-    // band-keyed envelope drifted or clipped at y0 != 2 and lost rows).
+  test('F5 bounce: a full-height logo MOVES (motion wins over '
+      'containment)', () {
+    // inkH = 11: the OLD rule demanded rows 0 AND 10 in EVERY frame,
+    // which forced travel to 0 -> a statuette (user report: bounce died
+    // on full-height art). F5 inverts the contract: travel >= 2 rows,
+    // off-panel kissing allowed at the extremes, never fully dark.
     registerRuntimeEmojiIcons(<String, List<List<bool>>>{
       'X': _block(width: 40),
     });
     final List<List<List<bool>>> frames = fxBounce(nFrames: 24, text: 'X');
-    for (int f = 0; f < frames.length; f++) {
-      expect(_top(frames[f]), 0,
-          reason: 'frame $f: logo must touch the ceiling');
-      expect(_bottom(frames[f]), 10,
-          reason: 'frame $f: logo must touch the floor');
+
+    // Motion: the logo's top row must take at least 3 distinct positions.
+    final Set<int> tops = <int>{};
+    bool touchedCeiling = false;
+    bool touchedFloor = false;
+    for (final List<List<bool>> f in frames) {
+      expect(_top(f) >= 0, true, reason: 'never fully dark');
+      tops.add(_top(f));
+      if (_top(f) == 0) touchedCeiling = true;
+      if (_bottom(f) == 10) touchedFloor = true;
+    }
+    expect(tops.length, greaterThanOrEqualTo(3),
+        reason: 'vertical travel floor (2 rows + sweeps) must show - got '
+            'positions $tops');
+    expect(touchedCeiling && touchedFloor, true,
+        reason: 'the loop must still reach BOTH walls (kissing off-panel '
+            'at an extreme is now allowed, not forbidden)');
+  });
+
+  test('F5 sinescroll: a full-height canvas keeps its WAVE (the sine '
+      'survives inkH=11)', () {
+    // Before F5: amp = (11-11)/2 = 0 -> only horizontal scroll, no
+    // sine at all (the original user complaint).
+    registerRuntimeEmojiIcons(<String, List<List<bool>>>{
+      'X': _block(width: 44),
+    });
+    final List<List<List<bool>>> frames = fxSinescroll(nFrames: 24, text: 'X');
+
+    // The wave shears the column mask vertically: frames must differ,
+    // and the (r,c) lit PATTERN must shift by rows, not just scroll x.
+    final Set<String> signatures = <String>{};
+    for (final List<List<bool>> f in frames) {
+      // column 0's lit rows as the wave fingerprint (skip a scroll-only
+      // comparison by fingerprinting the ROW PROFILE of col 0..3).
+      final StringBuffer sig = StringBuffer();
+      for (int r = 0; r < 11; r++) {
+        sig.write(f[r][0] ? '1' : '0');
+        sig.write(f[r][1] ? '1' : '0');
+      }
+      signatures.add(sig.toString());
+    }
+    expect(signatures.length, greaterThanOrEqualTo(3),
+        reason: 'vertical sine motion must be visible; got '
+            '$signatures distinct profiles');
+    // Never collapses: padding makes the banner 62 wide (44 art + 3
+    // trailing spaces), so scroll phase moves blank columns through the
+    // window; observed range post-F5 is 234..377 lit in cols 1..42. The
+    // wave may KISS off-panel, never swallow: hold the floor well under
+    // the minimum but far above total collapse.
+    for (final List<List<bool>> f in frames) {
+      expect(_lit(f), greaterThanOrEqualTo(180),
+          reason: 'wave may kiss off-panel at the extremes, never '
+              'swallow the content (observed 234..377)');
     }
   });
 
-  test('sinescroll: the wave keeps 11-row canvases inside the panel', () {
+  test('sinescroll: inkH=7 canvases keep EVERY cell (containment '
+        'where motion is not at stake)', () {
     // Ink rows 4..10 -> rel 2..8, inkH 7, so the wave DOES get its full
     // amplitude here. At f0 the scroll offset is 0 and the whole 44-wide
     // glyph is on screen: the ink-relative mapping shows every single lit
@@ -163,6 +214,27 @@ void main() {
     }
     expect(cursorFound, true,
         reason: 'cursor must track caps..descenders (was rows 2..8)');
+  });
+
+  test('F3 shimmer REMOVED (user FINAL verdict): pre-lock frames have NO '
+      'frame-parity blink - consecutive frames render identical when the '
+      'text is locked from frame 0', () {
+    // 'u  ' : spaces are locked from f0 (the pool never touches them)
+    // and idx0's lockFrame rounds to 0, so every char is locked at f0 ->
+    // frames can only differ if a PERIODIC ARTIFACT (any parity blink)
+    // exists. The shimmer was tried twice - frozen ink row and sweeping
+    // glint - and removed per user verdict ("not worth the time").
+    final List<List<List<bool>>> frames =
+        fxSplitflap(nFrames: 4, text: 'u  ');
+    expect(frames[0], equals(frames[1]),
+        reason: 'f0 (even) vs f1 (odd) must match - no row/col blink');
+    expect(frames[2], equals(frames[3]));
+    // not vacuous: the text must actually render lit.
+    final int lit =
+        frames[0].expand((List<bool> row) => row).where((bool b) => b).length;
+    expect(lit, greaterThan(0), reason: 'frames must contain real ink');
+    expect(frames[0].length, 11);
+    expect(frames[0][0].length, 44);
   });
 
   test('splitflap/glitch/sparkle: full canvas centering keeps caps AND '

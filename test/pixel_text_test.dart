@@ -41,10 +41,16 @@ void main() {
       expect(unknown.width, question.width);
       expect(unknown.rows, equals(question.rows), reason: dump(unknown));
 
-      // Case-folded ASCII: lowercase resolves to the uppercase glyph.
+      // V2: lowercase has its OWN glyphs - 'abc' no longer folds to
+      // 'ABC' (regression pin against reintroducing the old toUpperCase
+      // lookup). Widths stay identical (5px + spacer each), the RENDER
+      // differs.
       final PixelText lower = renderPixelText('abc');
       final PixelText upper = renderPixelText('ABC');
-      expect(lower.rows, equals(upper.rows));
+      expect(lower.width, upper.width,
+          reason: 'V2 keeps the px math frozen - glyph COLS unchanged');
+      expect(lower.rows == upper.rows, isFalse,
+          reason: 'lowercase must render its own shapes now');
       // ...and an uppercase that is missing from the font falls back too.
       expect(renderPixelText('\u{2101}').rows,
           equals(renderPixelText('?').rows)); // ACUTE ACCRETION sign
@@ -103,7 +109,7 @@ void main() {
   group('clampTextForEffect', () {
     // Ground truth from the original design's clamp_text_for_effect
     // return values (kept as literal expectations). Limits:
-    // typewriter 76px, splitflap/glitch 44px,
+    // typewriter 76px, splitflap/glitch 44px, bounce 42px,
     // sinescroll 220px (READABLE_PX).
     const Map<String, List<String>> cases = <String, List<String>>{
       // limit 76
@@ -154,6 +160,42 @@ void main() {
       expect(clampTextForEffect(null, 'whatever'), 'whatever');
     });
 
+    test('textCropInfo measures REAL px of the LIVE font registry - '
+        'not 5x7 character math (F3 crop notices)', () {
+      // Stock 5x7: 'AAAA' = 4x(5+1) = 24px <= splitflap's 44 -> null.
+      expect(textCropInfo('splitflap', 'AAAA'), isNull);
+      // Under-budget / no-budget / empty all report nothing.
+      expect(textCropInfo('typewriter', 'HI'), isNull);
+      // bounce NOW has a budget (42px = its own historical fitText cap):
+      // 'WHATEVER' = 8x5+7 = 47px -> measured and cropped.
+      final (int, int, String)? bounceCrop =
+          textCropInfo('bounce', 'WHATEVER');
+      expect(bounceCrop, isNotNull, reason: '47px overflows bounce 42px');
+      expect(bounceCrop!.$1, 47, reason: 'measured px');
+      expect(bounceCrop.$2, 42, reason: 'bounce cap (W_PHYS - 2)');
+      expect(textCropInfo('glitch', ''), isNull);
+      expect(textCropInfo(null, 'X'), isNull);
+      expect(textCropInfo('nosuchfx', 'X'), isNull);
+
+      // Install a WIDE face glyph - exactly what a --font/selected-Google-
+      // font registry entry does: one 'A' now measures 24px instead of 6.
+      final List<List<bool>> wideFaceA = List<List<bool>>.generate(
+          7, (_) => List.filled(24, true));
+      registerRuntimeEmojiIcons(<String, List<List<bool>>>{
+        'A': wideFaceA,
+      });
+      try {
+        final (int, int, String)? crop = textCropInfo('splitflap', 'AA');
+        expect(crop, isNotNull,
+            reason: '24+1+24 = 49px must OVERFLOW 44px for THIS face');
+        expect(crop!.$1, 49, reason: 'needed = measured face width');
+        expect(crop.$2, 44, reason: 'limit = the effects px budget');
+        expect(crop.$3, 'A', reason: 'cropped to what the face fits');
+      } finally {
+        registerRuntimeEmojiIcons(<String, List<List<bool>>>{});
+      }
+    });
+
     test('READABLE_PX / TEXT_PX_LIMITS match the Python table', () {
       expect(READABLE_PX, 220);
       expect(TEXT_PX_LIMITS, <String, int>{
@@ -162,6 +204,7 @@ void main() {
         'splitflap': 44,
         'sparkle': 220,
         'glitch': 44,
+             'bounce': 42,
       });
     });
   });

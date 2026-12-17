@@ -69,7 +69,7 @@
   "customFxHelpSpeed": "With the Recommended speed switch ON (default), every effect plays at its recommended 1-8 speed from its catalog - the preview and the badge transfer both follow it. Turn the switch OFF and the Speed tab dial controls this tab instead.",
   "customFxHelpSearch": "The search field filters the animation list live by name or effect id - use the X inside it to show everything again. Tiles per row follow the window width automatically.",
   "customFxHelpTabs": "Settings from the Effects and Transition tabs do NOT apply here: custom animations are transferred as standalone frame sets, without invert, flash or transition ordering.",
-  "customFxHelpText": "Effects marked with [T] render the text you type at the top, including the emojis and clipart from the picker (tapping them inserts <<id>> codes that the animation understands). Long text is cropped - never rejected - to what each effect can show.",
+  "customFxHelpText": "Effects marked with [T] render the text you type at the top, including the emojis and clipart from the picker (tapping them inserts <<id>> codes that the animation understands). Long text is cropped - never rejected - to what each effect can show: while the selected effect would cut something, a red ! sits next to the input - tap it for the exact pixel numbers.",
   "customFxHelpTap": "Tap a tile to run it in the preview above; tap it again to stop it. The first select computes all frames on your phone and can take a brief moment.",
   "customFxHelpRotate": "The Rotate 180 deg switch flips the selected effect - handy if the badge is mounted upside down.",
   "customFxRecommendedSpeed": "Recommended speed",
@@ -334,5 +334,27 @@
     }
   },
   "noBadgeConnectedViaUsb": "No badge connected via USB.",
-  "usbDataTransmissionError": "USB data transmission error."
+  "usbDataTransmissionError": "USB data transmission error.",
+  "customFxTextCropped": "Text renders {needed}px but {effect} shows {limit}px on the badge - showing \"{shown}\"",
+  "@customFxTextCropped": {
+    "description": "Popup body behind the red warning symbol when a [T] effect crops the typed text to its pixel budget - real px numbers for the selected font",
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      },
+      "effect": {
+        "type": "String"
+      },
+      "shown": {
+        "type": "String"
+      }
+    }
+  },
+  "customFxTextOverflowTitle": "Text will be cropped",
+  "@customFxTextOverflowTitle": {
+    "description": "Title of the popup behind the red warning symbol when the typed text exceeds the selected effect's pixel budget"
+  }
 }

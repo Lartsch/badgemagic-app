@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:badgemagic/constants.dart';
 import 'package:badgemagic/providers/animation_badge_provider.dart';
 import 'package:badgemagic/providers/font_provider.dart';
+import 'package:badge_fx/font_specs.dart';
 import 'package:badgemagic/theme/app_radius.dart';
 import 'package:badgemagic/view/widgets/special_text_field.dart';
 import 'package:extended_text_field/extended_text_field.dart';
@@ -22,40 +23,37 @@ class BadgeTextInputField extends StatelessWidget {
   final VoidCallback onPrefixToggle;
   final VoidCallback onFontChanged;
 
+  /// Non-null while the selected [TEXT] effect would crop the typed text
+  /// (F3 live warning): holds the localized explanation. Tapping the red
+  /// symbol shows it in a popup - no toasts (user call 2026-12-17).
+  final String? overflowMessage;
+
   const BadgeTextInputField({
     super.key,
     required this.controller,
     required this.onPrefixToggle,
     required this.onFontChanged,
+    this.overflowMessage,
   });
 
   static TextStyle _getFontStyle(String fontName) {
     const baseStyle = TextStyle(fontSize: 12);
-    switch (fontName) {
-      case 'Roboto':
-        return GoogleFonts.roboto(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Open Sans':
-        return GoogleFonts.openSans(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Lato':
-        return GoogleFonts.lato(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Poppins':
-        return GoogleFonts.poppins(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Montserrat':
-        return GoogleFonts.montserrat(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Orbitron':
-        return GoogleFonts.orbitron(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      case 'Lexend':
-        return GoogleFonts.lexend(
-            textStyle: baseStyle.copyWith(fontWeight: FontWeight.w700));
-      default:
-        return baseStyle;
+    // ICEBERG REFERENCE — engine below the surface: the dropdown face is
+    // resolved through the SAME shared spec table the badge renderer and
+    // the CLI use (one family+weight source of truth). The old per-family
+    // switch hard-coded w700 for EVERY face, which silently previewed
+    // Poppins as 700 while the renderer draws it at the spec's 500.
+    final BadgeFontSpec? spec = badgeFontSpecByName(fontName);
+    if (spec == null || spec.sourceSha256 == null) {
+      // Pixel 5x7 / unknown pick: plain style identifies the pick.
+      return baseStyle;
     }
+    final FontWeight weight = FontWeight.values.firstWhere(
+      (FontWeight w) => w.value == spec.weight,
+      orElse: () => FontWeight.normal,
+    );
+    return GoogleFonts.getFont(spec.family,
+        textStyle: baseStyle.copyWith(fontWeight: weight));
   }
 
   static const Map<String, int> _charLedWidths = {
@@ -303,6 +301,54 @@ class BadgeTextInputField extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (overflowMessage != null)
+                        Padding(
+                          padding: EdgeInsets.only(right: 4.w),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            splashRadius: 18,
+                            tooltip: l10n.customFxTextOverflowTitle,
+                            onPressed: () {
+                              flutter_material.showDialog<void>(
+                                context: context,
+                                builder: (BuildContext dialogContext) =>
+                                    flutter_material.AlertDialog(
+                                  shape: flutter_material
+                                      .RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(10.r),
+                                  ),
+                                  title: Text(
+                                      l10n.customFxTextOverflowTitle),
+                                  content: Text(overflowMessage!),
+                                  actions: [
+                                    flutter_material.TextButton(
+                                      onPressed: () =>
+                                          flutter_material.Navigator.of(
+                                                  dialogContext)
+                                              .pop(),
+                                      child: Text(l10n.ok),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            icon: flutter_material.Container(
+                              width: 20.w,
+                              height: 20.w,
+                              decoration: const BoxDecoration(
+                                color: flutter_material.Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const flutter_material.Icon(
+                                flutter_material.Icons.priority_high,
+                                color: flutter_material.Colors.white,
+                                size: 16,
+                              ),
+                            ),
+                          ),
+                        ),
                       if (isAnimationMode)
                         Padding(
                           padding: EdgeInsets.only(right: 4.w),
