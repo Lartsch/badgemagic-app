@@ -40,6 +40,22 @@ const String _nyanHex =
 /// Number of baked source frames (132 hex chars per frame == 11 rows x 12).
 const int _nyanFrameCount = 13;
 
+// User final decision after the reskin attempts: keep the ORIGINAL
+// baked cat art EXACTLY as approved, only (1) move it and (2) add the
+// stream behind it:
+//   * move: +11 cols -> cat occupies 22..43, flush to the right edge
+//   * stream: 5 ONE-PIECE lines filling cols 0..20 at rows 1,3,5,7,9
+//     (user: "lines with one gap row between") with the classic small
+//     wave: every 6-col block rocks ALL lines +-1 row together (rows
+//     2,4,6,8,10 in the odd blocks), flipping every 3 frames ("move
+//     in small waves") - one gap row always survives between lines.
+//     One permanent dark column at 21 keeps the gap to the cat (bbox
+//     22..43) in every single frame. The wave beat lands exactly on
+//     the wrap (40 flips/loop); the cat keeps its native 13-step
+//     rhythm (user: authenticity over my seam metrics).
+const int _shiftX = 11;
+const int _streamRight = 20; // gap col 21; cat tail starts at 22
+
 /// Decode `_nyanHex` -> 13 bool grids of (H, W_PHYS) (`_nyan_source`). For
 /// each row: `format(int(blk[y*12:(y+1)*12], 16), "048b")[:W_PHYS]`.
 List<List<List<bool>>> _nyanSource() {
@@ -63,18 +79,37 @@ List<List<List<bool>>> _nyanSource() {
 }
 
 /// Effect helper `fx_nyan_cat` — the 13-frame pixel-art loop
-/// embedded as hex; every output frame advances the art ONE step
-/// (k = f % 13). Pure table data (deterministic), no RNG.
+/// embedded as hex, shifted +8 cols right, with a segmented 6-band
+/// stream drawn behind it. Pure table data (deterministic), no RNG.
 List<List<List<bool>>> fxNyanCat({required int nFrames, String? text}) {
   final List<List<List<bool>>> src = _nyanSource();
   final List<List<List<bool>>> out = <List<List<bool>>>[];
   for (int f = 0; f < nFrames; f++) {
     // src[f % len(src)].copy()
     final List<List<bool>> frame = src[f % src.length];
-    out.add(List<List<bool>>.generate(
-        _h,
-        (int r) => List<bool>.from(frame[r], growable: false),
-        growable: false));
+
+    // --- stream first (drawn under the cat): 5 continuous lines at
+    // odd rows 1..9, 6-col blocks rocking +-1 together every 3f.
+    final List<List<bool>> grid =
+        List.generate(_h, (_) => List<bool>.filled(_wPhys, false));
+    final int wave = (f ~/ 3) % 2;
+    for (int band = 0; band < 5; band++) {
+      final int row0 = 1 + 2 * band;
+      for (int c = 0; c <= _streamRight; c++) {
+        final int off = ((c ~/ 6) + wave) % 2;
+        grid[row0 + off][c] = true;
+      }
+    }
+
+    // --- original cat art, moved +8 cols right.
+    for (int r = 0; r < _h; r++) {
+      for (int c = 0; c < _wPhys; c++) {
+        if (frame[r][c] && c + _shiftX < _wPhys) {
+          grid[r][c + _shiftX] = true;
+        }
+      }
+    }
+    out.add(grid);
   }
   return out;
 }
