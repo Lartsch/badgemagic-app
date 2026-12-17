@@ -9,8 +9,10 @@ import 'package:provider/provider.dart';
 
 /// Catalog tab listing all bundled custom animations.
 ///
-/// Tiles are simple name cards (3 per row) grouped by category (Landscape /
-/// Portrait). Tapping a tile selects the effect - playback itself is shown
+/// Tiles are simple name cards grouped by category (Landscape /
+/// Portrait) with the cards-per-row scaling on window width (3 phone
+/// / 5 medium / 7 desktop / 9 huge, per user desktop-usability note).
+/// Tapping a tile selects the effect - playback itself is shown
 /// by the badge preview at the top of the app window, so tiles carry no
 /// per-item preview. Text-consuming effects are marked with a `[T]` prefix.
 class CustomFxTab extends StatefulWidget {
@@ -36,8 +38,17 @@ class _FxListItem {
 }
 
 class _CustomFxTabState extends State<CustomFxTab> {
-  static const int _itemsPerRow = 3;
+  // Tiles per row scale with window width (user: 3-across on desktop
+  // was bad usability): phone 3, medium 5, desktop 7, huge 9.
+  static int _perRowCount(double width) {
+    if (width >= 1400) return 9;
+    if (width >= 900) return 7;
+    if (width >= 600) return 5;
+    return 3;
+  }
 
+  int _perRow = 3;
+  double _seenWidth = -1;
   List<_FxListItem> _items = <_FxListItem>[];
   String _query = '';
 
@@ -45,6 +56,20 @@ class _CustomFxTabState extends State<CustomFxTab> {
   void initState() {
     super.initState();
     _rebuildItems();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final double w = MediaQuery.sizeOf(context).width;
+    if (w != _seenWidth) {
+      _seenWidth = w;
+      final int n = _perRowCount(w);
+      if (n != _perRow) {
+        _perRow = n;
+      }
+      _rebuildItems(); // re-chunk rows for the new width
+    }
   }
 
   /// (Re)group [customFxList] into header/row items for the current
@@ -70,7 +95,7 @@ class _CustomFxTabState extends State<CustomFxTab> {
         _items.add(_FxListItem.header(fx.category));
       }
       buffer.add(fx);
-      if (buffer.length == _itemsPerRow) {
+      if (buffer.length == _perRow) {
         _items.add(_FxListItem.row(List<CustomFx>.of(buffer)));
         buffer.clear();
       }
@@ -206,7 +231,7 @@ class _CustomFxTabState extends State<CustomFxTab> {
                   // keeps exactly its 1/N slot instead of stretching to
                   // fill the remaining width.
                   for (int i = item.effects!.length;
-                      i < _itemsPerRow;
+                      i < _perRow;
                       i++)
                     const Expanded(child: SizedBox()),
                 ],
