@@ -10,6 +10,7 @@ import 'package:badge_fx/fx_metaballs.dart';
 import 'package:badge_fx/fx_moody.dart';
 import 'package:badge_fx/fx_moon.dart';
 import 'package:badge_fx/fx_newton.dart';
+import 'package:badge_fx/fx_newton_big.dart';
 import 'package:badge_fx/fx_nyan_cat.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'helpers/spritesheet_decoder.dart';
@@ -127,6 +128,14 @@ void main() {
       'fx_newton',
       fxNewton(nFrames: n),
       goldenFrames('test/fixtures/sprites/newton.png'),
+    );
+  });
+
+  test('fx_newton_big matches golden fixtures (120 frames)', () {
+    verifyAgainstGolden(
+      'fx_newton_big',
+      fxNewtonBig(nFrames: n),
+      goldenFrames('test/fixtures/sprites/newton-big.png'),
     );
   });
 

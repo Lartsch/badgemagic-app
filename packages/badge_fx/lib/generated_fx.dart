@@ -56,6 +56,7 @@ import 'fx_metaballs.dart';
 import 'fx_moody.dart';
 import 'fx_moon.dart';
 import 'fx_newton.dart';
+import 'fx_newton_big.dart';
 import 'fx_nyan_cat.dart';
 import 'fx_oscilloscope.dart';
 import 'fx_pacman.dart';
@@ -134,6 +135,7 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'radar': fxRadar,
   'signal': fxSignal,
   'newton': fxNewton,
+  'newton-big': fxNewtonBig,
   'raindrops': fxRaindrops,
   'rain': fxRain,
   'fireworks': fxFireworks,

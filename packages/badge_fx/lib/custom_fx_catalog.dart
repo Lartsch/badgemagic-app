@@ -56,6 +56,7 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'radar', name: 'Radar', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Rotating sonar sweep illuminating target blips'),
   CustomFx(id: 'signal', name: 'Signal', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Slim radio tower transmitting expanding wave arcs'),
   CustomFx(id: 'newton', name: 'Newton', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: '5-ball Newton\'s Cradle pendulum physics'),
+  CustomFx(id: 'newton-big', name: 'Newton Big', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Frameless cradle: five packed 4x4 nub balls on bare ropes, corners free so every contact stays separated'),
   CustomFx(id: 'raindrops', name: 'Raindrops', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Sparse, gentle concentric water ripples'),
   CustomFx(id: 'rain', name: 'Rain', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Side-view storm: ordered 1px drop curtains, drifting clouds, splash sparkles, lightning'),
   CustomFx(id: 'fireworks', name: 'Fireworks', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Staggered rocket launches & radial starbursts'),
