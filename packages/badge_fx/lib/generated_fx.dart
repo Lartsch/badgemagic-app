@@ -29,6 +29,7 @@ import 'fx_bounce.dart';
 import 'fx_breakout.dart';
 import 'fx_cat_mouse.dart';
 import 'fx_coffee.dart';
+import 'fx_creeper.dart';
 import 'fx_cylon.dart';
 import 'fx_diver.dart';
 import 'fx_dna.dart';
@@ -146,6 +147,7 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'boing': fxBoing,
   'splat': fxSplat,
   'moody': fxMoody,
+  'creeper': fxCreeper,
   'coffee': fxCoffee,
   'palm': fxPalm,
   'rocket': fxRocket,

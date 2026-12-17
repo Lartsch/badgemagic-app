@@ -4,6 +4,7 @@ import 'package:badge_fx/fx_boing.dart';
 import 'package:badge_fx/fx_breakout.dart';
 import 'package:badge_fx/fx_cat_mouse.dart';
 import 'package:badge_fx/fx_coffee.dart';
+import 'package:badge_fx/fx_creeper.dart';
 import 'package:badge_fx/fx_cylon.dart';
 import 'package:badge_fx/fx_diver.dart';
 import 'package:badge_fx/fx_dna.dart';
@@ -64,6 +65,11 @@ void main() {
     test('fx_coffee matches test/fixtures/sprites/coffee.png', () {
       verifyAgainstGolden('coffee', fxCoffee(nFrames: 120),
           goldenFrames('coffee.png'));
+    });
+
+    test('fx_creeper matches test/fixtures/sprites/creeper.png', () {
+      verifyAgainstGolden('creeper', fxCreeper(nFrames: 120),
+          goldenFrames('creeper.png'));
     });
 
     test('fx_cylon matches test/fixtures/sprites/cylon.png', () {

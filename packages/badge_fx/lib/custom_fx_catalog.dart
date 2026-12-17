@@ -80,6 +80,7 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'peekaboo', name: 'Peekaboo', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Cute robot peeks in from all four edges and says hi'),
   CustomFx(id: 'wipers', name: 'Wipers', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Windshield wipers sweep arcs across rain-dotted glass'),
   CustomFx(id: 'live', name: 'Live', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'REC: blinking recording dot on the left, static LIVE banner'),
+  CustomFx(id: 'creeper', name: 'Creeper', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a Minecraft creeper steps in place, hisses (white flicker), detonates full-frame, rains ashparks and rebuilds top-down'),
   CustomFx(id: 'pulse-portrait', name: 'Pulse Portrait', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait pulse: heart-balloons\' heart low on the strip, pulse\'s ripples climbing to the top'),
   CustomFx(id: 'heart-balloons', name: 'Heart Balloons', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a big 3-stage heartbeat releases static heart balloons upward'),
   CustomFx(id: 'palm', name: 'Palm', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Sun over a swaying palm; bird crossing, a coconut dropping, still sand'),
