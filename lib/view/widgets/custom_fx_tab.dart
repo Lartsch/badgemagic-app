@@ -105,58 +105,85 @@ class _CustomFxTabState extends State<CustomFxTab> {
     }
   }
 
+  /// One flowing pair: `TEXT ⬜` hug each other; the PAIR sizes itself
+  /// intrinsically (no flex -> no line-greedy child) so the parent
+  /// Wrap can line up [pair][gap][pair][gap]... and only break before
+  /// a pair that cannot fit the remaining space (user flow spec,
+  /// ready for future toggles to join the line).
+  Widget _compactSwitch(BuildContext context, String label,
+      {required bool value, required ValueChanged<bool> onChanged}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(fontSize: 11.sp, color: colorOnSurface),
+        ),
+        SizedBox(width: 4),
+        SizedBox(
+          width: 44,
+          height: 28,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Switch(value: value, onChanged: onChanged),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = GetIt.instance.get<LocalizationService>().l10n;
     return Column(
       children: [
-        Consumer<AnimationBadgeProvider>(
-          builder: (context, prov, _) {
-            return SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 6.w),
-              title: Text(
-                l10n.rotate180,
-                style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
-              ),
-              value: prov.customFxRotate180,
-              onChanged: prov.setCustomFxRotate180,
-            );
-          },
-        ),
-        Consumer<AnimationBadgeProvider>(
-          builder: (context, prov, _) {
-            return SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.symmetric(horizontal: 6.w),
-              title: Text(
-                l10n.customFxRecommendedSpeed,
-                style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
-              ),
-              value: prov.customFxUseRecommendedSpeed,
-              onChanged: prov.setCustomFxUseRecommendedSpeed,
-            );
-          },
+        // Two compact toggles flowing as pairs (user: one pair right
+        // after the other with a little extra gap, wrapping only when
+        // the line runs out of horizontal space -> Wrap, not Row).
+        // width: infinity pins the Wrap full-bleed: the root Column's
+        // default crossAxis center would otherwise center the
+        // shrink-wrapped block (user: rows must stay LEFT aligned).
+        Padding(
+          padding: EdgeInsets.fromLTRB(6.w, 0, 6.w, 2.h),
+          child: Consumer<AnimationBadgeProvider>(
+            builder: (context, prov, _) {
+              return SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 12.w,
+                  runSpacing: 4.h,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _compactSwitch(
+                      context,
+                      l10n.customFxRecommendedSpeed,
+                      value: prov.customFxUseRecommendedSpeed,
+                      onChanged: prov.setCustomFxUseRecommendedSpeed,
+                    ),
+                    _compactSwitch(
+                      context,
+                      l10n.rotate180,
+                      value: prov.customFxRotate180,
+                      onChanged: prov.setCustomFxRotate180,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
         // Search: filters the catalog live by name or effect id; a
         // clear button pops back to the full list. Kept compact
         // (isDense + small type) so the tile grid keeps most of the
         // available height. The Help entry point shares THIS row
         // (user: its own row cost vertical height without value) -
-        // a compact !-style icon button left of the field.
+        // pinned at the far RIGHT of the search bar (user follow-up).
         Padding(
           padding: EdgeInsets.fromLTRB(6.w, 2.h, 6.w, 4.h),
           child: Row(
             children: [
-              IconButton(
-                onPressed: () => _showCustomFxHelp(context),
-                icon: Icon(Icons.help_outline, size: 17.sp),
-                tooltip: l10n.customFxHelp,
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.only(right: 4.w),
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                color: colorOnSurface,
-              ),
               Expanded(
                 child: TextField(
                   onChanged: (String value) {
@@ -170,7 +197,7 @@ class _CustomFxTabState extends State<CustomFxTab> {
                     isDense: true,
                     hintText: l10n.customFxSearch,
                     hintStyle: TextStyle(fontSize: 12.sp),
-                    prefixIcon: Icon(Icons.search, size: 16.sp),
+                    prefixIcon: Icon(Icons.search, size: 14.sp),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
@@ -184,12 +211,21 @@ class _CustomFxTabState extends State<CustomFxTab> {
                             },
                           ),
                     contentPadding:
-                        EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
+                        EdgeInsets.symmetric(vertical: 2.h, horizontal: 8.w),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                   ),
                 ),
+              ),
+              IconButton(
+                onPressed: () => _showCustomFxHelp(context),
+                icon: Icon(Icons.help_outline, size: 17.sp),
+                tooltip: l10n.customFxHelp,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.only(left: 4.w),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                color: colorOnSurface,
               ),
             ],
           ),
@@ -305,13 +341,15 @@ class CustomFxTile extends StatelessWidget {
 }
 
 /// Popup holding the at-a-glance notes for the custom-animation tab
-/// (speed dial scope, Effects/Transition disclaimer, `[T]` text effects,
-/// tap-to-preview behavior, rotate-180) - kept off the list so the tile
-/// grid stays compact.
+/// (recommended-speed switch vs dial scope, search filter,
+/// Effects/Transition disclaimer, `[T]` text effects, tap-to-preview
+/// behavior, rotate-180) - kept off the list so the tile grid stays
+/// compact.
 Future<void> _showCustomFxHelp(BuildContext context) async {
   final l10n = GetIt.instance.get<LocalizationService>().l10n;
   final List<(IconData, String)> bullets = <(IconData, String)>[
     (Icons.speed_outlined, l10n.customFxHelpSpeed),
+    (Icons.search, l10n.customFxHelpSearch),
     (Icons.block, l10n.customFxHelpTabs),
     (Icons.keyboard_outlined, l10n.customFxHelpText),
     (Icons.touch_app_outlined, l10n.customFxHelpTap),

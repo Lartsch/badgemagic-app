@@ -505,8 +505,17 @@ class _HomeScreenState extends State<HomeScreen>
             body: SafeArea(
               child: LayoutBuilder(
                 builder: (context, layoutConstraints) {
+                  // Branch on the UN-keyboarded height: on Android the
+                  // soft keyboard squeezes the body below 650, which
+                  // used to flip this branch -> rebuild the tab subtree
+                  // -> destroy the search TextField's element -> the
+                  // keyboard closed the instant it opened. Adding the
+                  // bottom view-inset back restores the idle height, so
+                  // the choice only reacts to real window changes.
+                  final double keyboard =
+                      MediaQuery.viewInsetsOf(context).bottom;
                   final bool isHeightConstrained =
-                      layoutConstraints.maxHeight < 650;
+                      layoutConstraints.maxHeight + keyboard < 650;
 
                   final badgePreview = Center(
                     child: ConstrainedBox(
