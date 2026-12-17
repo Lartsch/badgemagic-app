@@ -61,7 +61,7 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'rain', name: 'Rain', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Side-view storm: ordered 1px drop curtains, drifting clouds, splash sparkles, lightning'),
   CustomFx(id: 'fireworks', name: 'Fireworks', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Staggered rocket launches & radial starbursts'),
   CustomFx(id: 'nyan-cat', name: 'Nyan Cat', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Nyan cat: 13-frame embedded pixel-art loop, bobbing cat on a wiggling trail'),
-  CustomFx(id: 'pacman', name: 'Pacman', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Arcade Pac-Man eating dots & chasing ghost'),
+  CustomFx(id: 'pacman', name: 'Pacman', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Arcade Pac-Man: dot run, corner power pellet, frightened ghost -> 200 score, eyes fly home, next round forms'),
   CustomFx(id: 'breakout', name: 'Breakout', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Autonomous Atari Breakout with brick destruction'),
   CustomFx(id: 'pong', name: 'Pong', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Autonomous retro Pong rally with AI paddles'),
   CustomFx(id: 'snake', name: 'Snake', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Self-playing AI Snake hunting food pellets'),
