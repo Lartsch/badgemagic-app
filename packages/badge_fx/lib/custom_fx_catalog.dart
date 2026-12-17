@@ -38,6 +38,7 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'raypulse', name: 'Raypulse', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Warp dashes streaming outward along 8 converging rays'),
   CustomFx(id: 'flythrough', name: 'Flythrough', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'gate-seated tunnel: hairline depth rings marching out of a portal'),
   CustomFx(id: 'joint', name: 'Joint', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Full-height face takes a hit off a half-screen joint, pockets it under the screen, exhales a big cloud right, brings the joint back'),
+  CustomFx(id: 'tnt', name: 'TNT', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Landscape: a lever snaps, a redstone line runs the signal into an TNT block, the block white-flashes and blows, debris falls, block rebuilds'),
   CustomFx(id: 'twister', name: 'Twister', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Amiga 3D horizontal rotating twister bar'),
   CustomFx(id: 'dna', name: 'DNA', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: '3D rotating double helix with base rungs'),
   CustomFx(id: 'wave', name: 'Wave', defaultSpeed: 8, portrait: false, category: 'Landscape', text: false, description: 'Rolling surf: early-rising swells that roll out and break into fizz'),

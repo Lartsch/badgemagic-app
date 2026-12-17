@@ -83,6 +83,7 @@ import 'fx_starfield.dart';
 import 'fx_starfield2.dart';
 import 'fx_subwoofer.dart';
 import 'fx_tank.dart';
+import 'fx_tnt.dart';
 import 'fx_tunnel.dart';
 import 'fx_twister.dart';
 import 'fx_typewriter.dart';
@@ -113,6 +114,7 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'tunnel': fxTunnel,
   'raypulse': fxRaypulse,
   'flythrough': fxFlythrough,
+  'tnt': fxTnt,
   'twister': fxTwister,
   'dna': fxDna,
   'wave': fxWave,

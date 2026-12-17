@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:badge_fx/fx_oscilloscope.dart';
 import 'package:badge_fx/fx_subwoofer.dart';
 import 'package:badge_fx/fx_tank.dart';
+import 'package:badge_fx/fx_tnt.dart';
 import 'package:badge_fx/fx_twister.dart';
 import 'package:badge_fx/fx_wavecurl.dart';
 import 'package:badge_fx/fx_wipers.dart';
@@ -72,6 +73,14 @@ void main() {
       'tank',
       fxTank(nFrames: _nFrames, text: null),
       goldenFrames('test/fixtures/sprites/tank.png'),
+    );
+  });
+
+  test('fx_tnt matches golden fixtures (120 frames)', () {
+    verifyAgainstGolden(
+      'tnt',
+      fxTnt(nFrames: _nFrames, text: null),
+      goldenFrames('test/fixtures/sprites/tnt.png'),
     );
   });
 
