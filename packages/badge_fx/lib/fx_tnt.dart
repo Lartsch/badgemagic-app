@@ -29,9 +29,12 @@ import 'fx_support.dart';
 //             old pace; c30's last gap lands on f36 = prime trigger
 //   [.30,.48) PRIMED: block flashes solid <-> letters every 4 frames
 //             + fuse crackle: dark notches flicker over the top row
-//   [.48,.54) BOOM: disc from the block centre (row5,c38), whiteout
-//             on exactly 60/120 = .50, collapses; line pre-halved at
-//             _blastHalf so the reveal shows a broken line
+//   [.48,.54) BOOM: EXPLOSION, two-layer (user design): SOLID disc
+//             stops at r30 = left edge c8; a NON-SOLID outer shell
+//             (r30..r39, ring-parity sparse pixels) ramps density
+//             down before touching col 0 / the corners. Peak k=1 on
+//             exact frame 60/120 = .50; line pre-halved at _blastHalf
+//             so the collapse reveals a broken line
 //   [.54,.74) debris rains over the broken line
 //   [.74,.82) cube wipes itself back top-down
 //   [.82,.96) lever pops back (power cut) AND the redstone's right
@@ -47,11 +50,17 @@ const double _leverBack = 0.82; // power cuts exactly as the rebuild
 const double _primes0 = 0.30; // crawl 2x speed (was .44): f36 = the
 //    arrival frame AND the prime trigger (user: gain -> rebuild time)
 const double _boom0 = 0.48;
-const double _white0 = 0.50; // 60/120 exactly -> sampled whiteout frame
-const double _blastHalf = 0.4905; // growth disc radius crosses the
-//    line midpoint (c18, dist sqrt(20^2+4^2) = 20.4 of 39 = k .523)
-//    => .48 + .523 * .02: right half must be GONE from here, else the
-//    collapsing ball reveals a full line for a few frames.
+const double _white0 = 0.50; // 60/120 exactly -> sampled peak of the
+//    two-layer blast (solid + ring shell both at k=1)
+const double _rSolid = 30.0; // solid core: left edge = c8 - dense
+//    zone pulled further right per user ("solid ranges too far left,
+//    end/get less dense earlier"); band r30..39 = 9px sparse ramp
+const double _rOuter = 39.0; // sparse outer shell (ring parity)
+//    reaching col 0 and the far corners - row5,c0 = dist 38
+const double _blastHalf = 0.4936; // the SOLID radius crosses the line
+//    midpoint (c18, dist sqrt(20^2+4^2) = 20.4): k = 20.4/30 = .68
+//    => .48 + .68 * .02 = .4936 (lands f59/f60 boundary). Right half
+//    GONE from here or the collapsing ball reveals a full line.
 const double _boom1 = 0.54;
 const double _debris0 = 0.54;
 const double _debris1 = 0.74;
@@ -77,10 +86,10 @@ const int _leverC1 = 3;
 const int _leverR0 = 7;
 const int _leverR1 = 10;
 
-// Boom origin = cube centre; r clears the far display corner (38.3).
+// Boom origin = cube centre (solid/shell radii live with the beat
+// constants above - solid stops at c4, shell reaches col 0).
 const int _boomRow = 5;
 const int _boomCol = 38;
-const double _boomRad = 39.0;
 
 const int _lineRow = 9;
 const int _lineC0 = 5; // endpoints trimmed 1px each side per user
@@ -91,7 +100,9 @@ const int _lineC1Half = 17; // line survives only up to here after the
 /// Effect helper `fx_tnt` — [LANDSCAPE] a big lever snaps, the
 /// pre-laid redstone dust line blinks its dash pattern into an
 /// 11x11 TNT cube, the cube white-flashes its prime (letters blink
-/// out), detonates full frame, rains debris and wipes back together.
+/// out), detonates in a two-layer blast (solid core stopping between
+/// lever and line, ring-spark shell reaching both ends), rains debris
+/// and wipes back together.
 /// Pure math, no RNG, seam-exact.
 ///
 List<List<List<bool>>> fxTnt({required int nFrames, String? text}) {
@@ -178,7 +189,7 @@ List<List<List<bool>>> fxTnt({required int nFrames, String? text}) {
       final int wipe = form
           ? fxRound((u - _form0) / (_form1 - _form0) * (_tntR1 + 1))
           : _tntR1 + 1;
-      final bool solid = primed && (f ~/ 4) % 2 == 0; // whiteout flash
+      final bool solid = primed && (f ~/ 4) % 2 == 0; // prime flash
       for (int r = _tntR0; r <= _tntR1; r++) {
         if (r > wipe) continue;
         for (int c = _tntC0; c <= _tntC1; c++) {
@@ -224,18 +235,26 @@ List<List<List<bool>>> fxTnt({required int nFrames, String? text}) {
       }
     }
 
-    // --- explosion disc (grows, whiteout, collapses)
+    // --- two-layer explosion (user): solid core stops between lever
+    // and leftover line; ring-parity sparse shell floods the space
+    // left/right of it all the way to col 0 and the corners
     if (boom) {
       final double k = u < _white0
           ? (u - _boom0) / (_white0 - _boom0)
           : 1.0 - (u - _white0) / (_boom1 - _white0);
-      final double rr = _boomRad * k;
-      final double rr2 = rr * rr;
+      final double solidR = _rSolid * k;
+      final double solid2 = solidR * solidR;
+      final double outer2 = _rOuter * k * (_rOuter * k);
       for (int r = 0; r < _h; r++) {
         final double dy = (r - _boomRow).toDouble();
         for (int c = 0; c < _wPhys; c++) {
           final double dx = (c - _boomCol).toDouble();
-          if (dx * dx + dy * dy <= rr2) grid[r][c] = true;
+          final double d2 = dx * dx + dy * dy;
+          if (d2 <= solid2) {
+            grid[r][c] = true;
+          } else if (d2 <= outer2 && math.sqrt(d2).floor().isEven) {
+            grid[r][c] = true;
+          }
         }
       }
     }
