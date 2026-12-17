@@ -1,9 +1,9 @@
-/// Registry of all 68 effect's `fx_*` generators.
+/// Registry of all 67 effect's `fx_*` generators.
 ///
 /// Every generator mirrors its Python source signature:
 ///
 ///     def fx_plasma(n_frames, **_): ...      ->  List<List<List<bool>>> fxPlasma({required int nFrames, String? text})
-///     def fx_marquee(n_frames, text=..., **_) ->  same, `text` used
+///     def fx_sinescroll(n_frames, text=..., **_) ->  same, `text` used
 ///
 /// Contract (identical to Python):
 ///  * returns EXACTLY [nFrames] frames,
@@ -50,7 +50,6 @@ import 'fx_joint.dart';
 import 'fx_lavalamp.dart';
 import 'fx_lissajous.dart';
 import 'fx_live.dart';
-import 'fx_marquee.dart';
 import 'fx_matrix.dart';
 import 'fx_metaballs.dart';
 import 'fx_moody.dart';
@@ -170,7 +169,6 @@ final Map<String, FxGenerator> generatedFxRegistry = <String, FxGenerator>{
   'tank': fxTank,
   'moon': fxMoon,
   'sinescroll': fxSinescroll,
-  'marquee': fxMarquee,
   'typewriter': fxTypewriter,
   'bounce': fxBounce,
   'splitflap': fxSplitflap,

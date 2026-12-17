@@ -71,17 +71,22 @@ List<List<List<bool>>> fxBounce({required int nFrames, String? text}) {
     if (wrap) {
       // <= panel wide: nudge each logo column into place; the sub-panel
       // gap rolls around with it (the classic floating-object look)
+      final int Function(TallGlyph, int) rowOf = centeredOnBand(y0, bh);
       for (int j = 0; j < bw; j++) {
         final int col = (x0 + j) % _wPhys;
         for (int r = 0; r < bh; r++) {
           grid[y0 + r][col] = bmp.rows[r][j];
         }
+        // Companion glyph rides the SAME envelope offset (clipped by panel).
+        blitTallColumn(bmp, j, col, grid, rowOf);
       }
     } else {
-      for (int r = 0; r < bh; r++) {
-        for (int c = 0; c < bw; c++) {
+      final int Function(TallGlyph, int) rowOf = centeredOnBand(y0, bh);
+      for (int c = 0; c < bw; c++) {
+        for (int r = 0; r < bh; r++) {
           grid[y0 + r][x0 + c] = bmp.rows[r][c];
         }
+        blitTallColumn(bmp, c, x0 + c, grid, rowOf);
       }
     }
 

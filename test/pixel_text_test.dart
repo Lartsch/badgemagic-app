@@ -100,7 +100,7 @@ void main() {
     // Ground truth from the original design's clamp_text_for_effect
     // return values (kept as literal expectations). Limits:
     // typewriter 76px, splitflap/glitch 44px,
-    // marquee/sinescroll 220px (READABLE_PX).
+    // sinescroll 220px (READABLE_PX).
     const Map<String, List<String>> cases = <String, List<String>>{
       // limit 76
       'typewriter|HELLO WORLD FROM THE TYPewriter TEST LINE':
@@ -113,10 +113,10 @@ void main() {
       'glitch|WIDE GLITCH REVEAL TEXT GOES HERE': <String>['WIDE'],
       'splitflap|forty four pixel budget exactly here ok': <String>['forty'],
       // limit 220 (220px = 36ish glyphs)
-      'marquee|A VERY LONG MARQUEE BANNER THAT EXCEEDS 220 PIXELS FOR SURE '
+      'sinescroll|A VERY LONG MARQUEE BANNER THAT EXCEEDS 220 PIXELS FOR SURE '
           'SOME MORE WORDS HERE AND MORE WORDS':
           <String>['A VERY LONG MARQUEE BANNER THAT'],
-      'marquee|the quick brown fox jumps over the lazy dog and keeps running '
+      'sinescroll|the quick brown fox jumps over the lazy dog and keeps running '
           'far away': <String>['the quick brown fox jumps over the'],
       // under budget -> untouched
       'sinescroll|short banner': <String>['short banner'],
@@ -144,7 +144,7 @@ void main() {
     });
 
     test('null text and unknown effect names pass through', () {
-      expect(clampTextForEffect('marquee', null), isNull);
+      expect(clampTextForEffect('sinescroll', null), isNull);
       expect(clampTextForEffect('nosuchfx', 'whatever backend'),
           'whatever backend');
       expect(clampTextForEffect(null, 'whatever'), 'whatever');
@@ -153,7 +153,6 @@ void main() {
     test('READABLE_PX / TEXT_PX_LIMITS match the Python table', () {
       expect(READABLE_PX, 220);
       expect(TEXT_PX_LIMITS, <String, int>{
-        'marquee': 220,
         'sinescroll': 220,
         'typewriter': 76,
         'splitflap': 44,

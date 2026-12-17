@@ -69,8 +69,18 @@ class GeneratedCustomFx {
 /// can run on a background isolate. Empty text maps to `null` — mirroring
 /// Python's `text if text else default` fallthrough — so an effect with no
 /// typed text renders its built-in default.
+///
+/// The optional 4th record field carries the app's runtime emoji glyph
+/// registry: `compute` runs this on a CHILD ISOLATE where top-level state
+/// starts empty, so clipart glyphs resolved on the main isolate must ride
+/// along here or every runtime glyph would fall back to `?`.
 List<List<List<bool>>> generateFxFrames(
-    (String id, String? text, int frames) request) {
+    (String id, String? text, int frames,
+            Map<String, List<List<bool>>> glyphs)
+        request) {
+  if (request.$4.isNotEmpty) {
+    registerRuntimeEmojiIcons(request.$4);
+  }
   final String id = request.$1;
   final FxGenerator? generator = generatedFxRegistry[id];
   if (generator == null) {

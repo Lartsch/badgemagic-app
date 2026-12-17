@@ -182,7 +182,7 @@ Future<void> main(List<String> argv) async {
     print('''
 Examples:
   led-badge flythrough fire fireworks --preview
-  led-badge marquee typewriter bounce splitflap sparkle -t '38C3 🚀' --preview
+  led-badge sinescroll typewriter bounce splitflap sparkle -t '38C3 🚀' --preview
   led-badge flythrough twister typewriter glitch -t '38C3 💀' --playlist --flash
   led-badge palm --preview --fps 15     # portrait: rotate the badge 90°
 ''');
@@ -282,7 +282,8 @@ Examples:
 
   for (final name in resolved) {
     final CustomFx fx = customFxById(name)!;
-    final List<List<List<bool>>> frames = generateFxFrames((name, text, framesPerEffect));
+    final List<List<List<bool>>> frames = generateFxFrames(
+        (name, text, framesPerEffect, <String, List<List<bool>>>{}));
 
     if ((a['preview'] as bool) && !playlist) {
       await preview(name, frames, fps: fps, portrait: fx.portrait);
@@ -588,7 +589,7 @@ void printList() {
   print('--preview and --gif rotate them upright (flash layout is unchanged):\n');
   print('  ${portraits.join(", ")}');
   print('\nPer-effect --text budgets (rendered px, Emoji-aware):\n');
-  print('  marquee/sinescroll  220px ~ 36 chars  (ticker: one lap per loop)');
+  print('  sinescroll          220px ~ 36 chars  (ticker: one lap per loop)');
   print('  typewriter           76px ~ 12 chars  (full line fits the hold)');
   print('  bounce/splitflap/sparkle  42px ~ 7 glyphs  (centered, no scrolling)');
   print('  glitch               44px ~ 7 glyphs  (centered reveal)');

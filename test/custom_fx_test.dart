@@ -131,23 +131,23 @@ void main() {
 
     test('text-based effect renders the typed text (clamped, never throws)',
         () async {
-      final CustomFx marquee = customFxById('marquee')!;
-      expect(marquee.text, isTrue);
+      final CustomFx ticker = customFxById('sinescroll')!;
+      expect(ticker.text, isTrue);
       final GeneratedCustomFx withDefault =
-          await generateCustomFx(marquee); // -> Python default text
-      final GeneratedCustomFx withTyped = await generateCustomFx(marquee,
+          await generateCustomFx(ticker); // -> Python default text
+      final GeneratedCustomFx withTyped = await generateCustomFx(ticker,
           text: 'HELLO WORLD'); // well within the 220px budget
       expect(withTyped.frames,
           isNot(equals(withDefault.frames)),
           reason: 'typed text must change what is rendered');
       // Over-budget input is cropped to the script's budget, never rejected.
-      final GeneratedCustomFx oversized = await generateCustomFx(marquee,
+      final GeneratedCustomFx oversized = await generateCustomFx(ticker,
           text: List<String>.filled(200, 'WWWW').join(' '));
       expect(oversized.frameCount, defaultFxFrameCount);
       // Blank input falls back to the built-in default (Python
       // `text if text else default`).
       final GeneratedCustomFx blank =
-          await generateCustomFx(marquee, text: '   ');
+          await generateCustomFx(ticker, text: '   ');
       expect(blank.frames, equals(withDefault.frames));
       // Non-text effects ignore typed text entirely.
       final CustomFx plasma = customFxById('plasma')!;

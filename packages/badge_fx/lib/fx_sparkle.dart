@@ -98,7 +98,7 @@ List<List<List<bool>>> fxSparkle({required int nFrames, String? text}) {
       (text == null || text.isEmpty) ? '38C3 \u{2B50}' : text;
   PixelText bmp = renderPixelText(msg);
   if (bmp.width > _wPhys) {
-    // keeps its marquee (user review) — pad for word spacing at the wrap seam.
+    // keeps its scroller (user review) — pad for word spacing at the wrap seam.
     bmp = renderPixelText('${rstripText(msg)}    ');
   }
   final int bh = bmp.rows.length;
@@ -181,6 +181,7 @@ List<List<List<bool>>> fxSparkle({required int nFrames, String? text}) {
         List<List<bool>>.generate(_h, (_) => List<bool>.filled(_wPhys, false));
 
     // banner first — stars are then allowed ONLY into dark cells.
+    final int Function(TallGlyph, int) rowOf = centeredOnBand(2, bh);
     if (bw <= _wPhys) {
       final int c0 = (_wPhys - bw) ~/ 2;
       for (int r = 0; r < bh && 2 + r < _h; r++) {
@@ -188,14 +189,18 @@ List<List<List<bool>>> fxSparkle({required int nFrames, String? text}) {
           grid[2 + r][c0 + c] = bmp.rows[r][c];
         }
       }
+      for (int c = 0; c < bw; c++) {
+        blitTallColumn(bmp, c, c0 + c, grid, rowOf);
+      }
     } else {
-      // marquee: one lap per loop (seam-exact, modulo the padded width)
+      // ticker: one lap per loop (seam-exact, modulo the padded width)
       final int scroll = fxRound((f / (nFrames > 1 ? nFrames : 1)) * bw);
       for (int col = 0; col < _wPhys; col++) {
         final int srcCol = fxMod(scroll + col, bw);
         for (int r = 0; r < bh && 2 + r < _h; r++) {
           grid[2 + r][col] = bmp.rows[r][srcCol];
         }
+        blitTallColumn(bmp, srcCol, col, grid, rowOf);
       }
     }
 

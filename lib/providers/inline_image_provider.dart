@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/others/byte_array_utils.dart';
 import 'package:badgemagic/others/file_helper.dart';
 import 'package:badgemagic/others/image_utils.dart';
@@ -124,8 +126,43 @@ class InlineImageProvider extends ChangeNotifier {
       var unit8List = byteData!.buffer.asUint8List();
       imageCache[x] = unit8List;
     }
+    // Pixel emojis from the merged menu get the SAME treatment as vector
+    // clipart: a PNG per icons7x7 entry keyed under pixelEmojiIdBase+i, so
+    // the input bar's InlineImage span (imageCache lookup by key) shows
+    // them instead of falling back to the raw `<<1019>>` text.
+    for (int i = 0; i < pixelEmojiChars.length; i++) {
+      final Uint8List? png =
+          await _pixelEmojiPng(icons7x7[pixelEmojiChars[i]]);
+      if (png != null) imageCache[pixelEmojiIdBase + i] = png;
+    }
     await fileHelper.loadImageCacheFromFiles();
     notifyListeners();
+  }
+
+  /// Renders one 7x7 [icons7x7] glyph to PNG bytes (transparent background,
+  /// black LEDs) for the input bar's inline ImageSpan.
+  Future<Uint8List?> _pixelEmojiPng(List<int>? icon) async {
+    if (icon == null) return null;
+    const int px = 7;
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final ui.Canvas canvas = ui.Canvas(recorder);
+    final ui.Paint ink = ui.Paint()..color = const ui.Color(0xFF000000);
+    for (int r = 0; r < px; r++) {
+      for (int c = 0; c < px; c++) {
+        if (((icon[r] >> (6 - c)) & 1) == 1) {
+          canvas.drawRect(
+            ui.Rect.fromLTWH(c.toDouble(), r.toDouble(), 1, 1),
+            ink,
+          );
+        }
+      }
+    }
+    final ui.Image image =
+        await recorder.endRecording().toImage(px, px);
+    final ByteData? bytes =
+        await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return bytes?.buffer.asUint8List();
   }
 
   void insertInlineImage(Object key) {

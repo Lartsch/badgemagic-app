@@ -82,11 +82,7 @@ List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
         cursorX = c0 + bw + 1;
       } else {
         final int srcStart = bw - maxVisible;
-        for (int r = 0; r < bmp.rows.length; r++) {
-          for (int i = 0; i < maxVisible; i++) {
-            grid[2 + r][1 + i] = bmp.rows[r][srcStart + i];
-          }
-        }
+        _blit(bmp, grid, 2, 1, srcCol0: srcStart, count: maxVisible);
         cursorX = 1 + maxVisible + 1;
       }
 
@@ -105,11 +101,7 @@ List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
       final int bw = bmp.width;
       final int c0 = math.max(0, (_wPhys - bw) ~/ 2);
       final int clipW = math.min(bw, _wPhys - c0);
-      for (int r = 0; r < bmp.rows.length; r++) {
-        for (int i = 0; i < clipW; i++) {
-          grid[2 + r][c0 + i] = bmp.rows[r][i];
-        }
-      }
+      _blit(bmp, grid, 2, c0, count: clipW);
       for (int row = 0; row < _h; row++) {
         for (int x = 0; x < wipeX; x++) {
           grid[row][x] = false;
@@ -122,12 +114,27 @@ List<List<List<bool>>> fxTypewriter({required int nFrames, String? text}) {
   return frames;
 }
 
-/// Copy the whole 7-row bitmap into [grid] starting at row [dstRow],
+/// Copy the bitmap's columns into [grid] starting at row [dstRow],
 /// left-aligned at column [dstCol] (numpy `grid[2:2+bh, c0:c0+bw] = bmp`).
-void _blit(PixelText bmp, List<List<bool>> grid, int dstRow, int dstCol) {
-  for (int r = 0; r < bmp.rows.length; r++) {
-    for (int c = 0; c < bmp.width; c++) {
-      grid[dstRow + r][dstCol + c] = bmp.rows[r][c];
+///
+/// Only `[srcCol0, srcCol0+count)` of the strip is drawn (the wipe /
+/// overflow crops), and columns belonging to a full-height companion glyph
+/// compose that glyph too — band first, glyph second, both clipped to the
+/// panel. [count] < 0 means "to the end of the strip".
+void _blit(PixelText bmp, List<List<bool>> grid, int dstRow, int dstCol,
+    {int srcCol0 = 0, int count = -1}) {
+  final int bandH = bmp.rows.length;
+  final int Function(TallGlyph, int) rowOf = centeredOnBand(dstRow, bandH);
+  final int end = count < 0 ? bmp.width : math.min(bmp.width, srcCol0 + count);
+  for (int c = srcCol0; c < end; c++) {
+    final int gridCol = dstCol + (c - srcCol0);
+    if (gridCol < 0 || gridCol >= grid[0].length) continue;
+    for (int r = 0; r < bandH; r++) {
+      final int dst = dstRow + r;
+      if (dst >= 0 && dst < grid.length) {
+        grid[dst][gridCol] = bmp.rows[r][c];
+      }
     }
+    blitTallColumn(bmp, c, gridCol, grid, rowOf);
   }
 }

@@ -4,7 +4,7 @@
 > for what you need (spoiler: one library + one udev call on Linux).
 
 Standalone LED badge animation tool (Dart). Lists, previews
-and exports all 68 animations, flashing via the upstream
+and exports all 67 animations, flashing via the upstream
 [led-name-badge-ls32](https://github.com/fossasia/led-name-badge-ls32)
 flasher — same flags, same output, same bytes.
 
@@ -24,7 +24,7 @@ the target machine. Development runs use `dart run tools/led_badge_cli/bin/led_b
 ## Usage (python CLI parity)
 
 ```sh
-led-badge --list                                 # 68 effects, speeds, descriptions
+led-badge --list                                 # 67 effects, speeds, descriptions
 led-badge --shortcodes                           # emoji shortcodes for --text
 led-badge flythrough fire --preview              # in-terminal LED simulator
 led-badge marquee -t '38C3 🚀' --gif             # + scaled GIF export

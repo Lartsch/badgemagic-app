@@ -69,7 +69,7 @@
   "customFxHelpSpeed": "With the Recommended speed switch ON (default), every effect plays at its recommended 1-8 speed from its catalog - the preview and the badge transfer both follow it. Turn the switch OFF and the Speed tab dial controls this tab instead.",
   "customFxHelpSearch": "The search field filters the animation list live by name or effect id - use the X inside it to show everything again. Tiles per row follow the window width automatically.",
   "customFxHelpTabs": "Settings from the Effects and Transition tabs do NOT apply here: custom animations are transferred as standalone frame sets, without invert, flash or transition ordering.",
-  "customFxHelpText": "Effects marked with [T] render the text you type at the top. Long text is cropped - never rejected - to what each effect can show.",
+  "customFxHelpText": "Effects marked with [T] render the text you type at the top, including the emojis and clipart from the picker (tapping them inserts <<id>> codes that the animation understands) and :shortcode: pixel icons. Long text is cropped - never rejected - to what each effect can show.",
   "customFxHelpTap": "Tap a tile to run it in the preview above; tap it again to stop it. The first select computes all frames on your phone and can take a brief moment.",
   "customFxHelpRotate": "The Rotate 180 deg switch flips the selected effect - handy if the badge is mounted upside down.",
   "customFxRecommendedSpeed": "Recommended speed",

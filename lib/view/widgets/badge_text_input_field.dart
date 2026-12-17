@@ -162,6 +162,10 @@ class BadgeTextInputField extends StatelessWidget {
     r'(\u00a9|\u00ae|[\u2000-\u3300]|\ud83c[\udc00-\udfff]|\ud83d[\udc00-\udfff]|\ud83e[\udc00-\udfff]|[\uFE00-\uFE0F])',
   );
 
+  /// One `<<id>>` shortcode placeholder, any digit count (2-digit original
+  /// clipart ids and 1000+ pixel-emoji ids alike).
+  static final RegExp _inlinePlaceholder = RegExp(r'^<<\d{1,4}>>');
+
   @override
   Widget build(BuildContext context) {
     final l10n = GetIt.instance.get<LocalizationService>().l10n;
@@ -214,11 +218,17 @@ class BadgeTextInputField extends StatelessWidget {
                   int itemWidth = 8;
                   int itemLen = 1;
 
-                  if (currentFrame[i] == '<' &&
-                      i + 5 < currentFrame.length &&
-                      currentFrame[i + 5] == '>') {
+                  final Match? placeholder = currentFrame[i] == '<'
+                      ? _inlinePlaceholder
+                          .firstMatch(currentFrame.substring(i))
+                      : null;
+                  if (placeholder != null) {
+                    // `<<id>>` in ANY digit count (2-digit originals AND
+                    // the 1000+ pixel-emoji ids) counts as ONE 12px item
+                    // and consumes its whole length - the old check only
+                    // handled exactly 6 chars.
                     itemWidth = 12;
-                    itemLen = 6;
+                    itemLen = placeholder.end;
                   } else if (currentFrame[i] == '[' &&
                       i + 3 < currentFrame.length &&
                       currentFrame[i + 3] == ']') {

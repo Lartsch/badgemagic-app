@@ -89,6 +89,10 @@ List<List<List<bool>>> fxSplitflap({required int nFrames, String? text}) {
           grid[2 + r][c0 + c] = bmp.rows[r][c];
         }
       }
+      final int Function(TallGlyph, int) rowOf = centeredOnBand(2, bh);
+      for (int c = 0; c < bw; c++) {
+        blitTallColumn(bmp, c, c0 + c, grid, rowOf);
+      }
     } else {
       // centre-crop the overflow — a departure board never ticks sideways.
       final int start = (bw - _wPhys) ~/ 2;
@@ -97,6 +101,10 @@ List<List<List<bool>>> fxSplitflap({required int nFrames, String? text}) {
         for (int c = 0; c < dw; c++) {
           grid[2 + r][c] = bmp.rows[r][start + c];
         }
+      }
+      final int Function(TallGlyph, int) rowOf = centeredOnBand(2, bh);
+      for (int c = 0; c < dw; c++) {
+        blitTallColumn(bmp, start + c, c, grid, rowOf);
       }
     }
 

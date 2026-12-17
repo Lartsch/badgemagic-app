@@ -27,11 +27,79 @@ const int _textRows = 7;
 ///
 /// `rows` is always exactly 7 rows of `width` bools: `rows[r][c]` is the LED
 /// at row `r` (0 = top), column `c` (0 = left).
+///
+/// Glyphs taller than the 7-row banner band escape it entirely: their strip
+/// columns stay EMPTY (false) in `rows` — so every effect's scroll and width
+/// math is unchanged — and each rides along at full height in [tall] for the
+/// effect to composite. Never resampled, never squashed.
 class PixelText {
   final List<List<bool>> rows;
+
+  /// Full-height companion glyphs too tall for the band, in strip order.
+  final List<TallGlyph> tall;
+
   final int width;
 
-  const PixelText(this.rows, this.width);
+  const PixelText(this.rows, this.width, [this.tall = const <TallGlyph>[]]);
+}
+
+/// One full-height companion glyph: a pixel matrix too tall for the 7-row
+/// banner band, carried alongside it at natural size.
+class TallGlyph {
+  /// Strip column (index into [PixelText.rows]' columns) where this glyph's
+  /// first column sits. Strip columns `[startCol, startCol + width)` are all
+  /// `false` inside [PixelText.rows] — this glyph replaces them.
+  final int startCol;
+
+  /// `height` rows of `width` bools (up to the panel's 11 rows), at natural
+  /// size — never resampled.
+  final List<List<bool>> matrix;
+
+  const TallGlyph(this.startCol, this.matrix);
+
+  int get width => matrix.isEmpty ? 0 : matrix[0].length;
+  int get height => matrix.length;
+
+  /// Column offset inside this glyph for strip column [stripCol], or null
+  /// when [stripCol] is not covered by it.
+  int? offsetOf(int stripCol) {
+    if (matrix.isEmpty) return null;
+    return (stripCol >= startCol && stripCol < startCol + width)
+        ? stripCol - startCol
+        : null;
+  }
+}
+
+/// Row mapper nesting a companion glyph centered inside the band
+/// `[bandTop, bandTop + bandHeight)` — floor-rounded so an even-height
+/// glyph stays within at most half a row of the band's center.
+int Function(TallGlyph, int) centeredOnBand(int bandTop, int bandHeight) =>
+    (TallGlyph glyph, int row) =>
+        bandTop + ((bandHeight - glyph.height) >> 1) + row;
+
+/// Compose the companion glyph covering strip column [stripCol] into
+/// [grid] column [gridCol]. [rowOf] maps a glyph row to a grid row;
+/// out-of-range rows are clipped by [grid] (the panel edge).
+///
+/// Returns true when a glyph covers this strip column. Callers blit the
+/// 7-row band FIRST and this SECOND — the glyph's rows overlap the band's,
+/// so assignment order matters.
+bool blitTallColumn(PixelText banner, int stripCol, int gridCol,
+    List<List<bool>> grid, int Function(TallGlyph, int) rowOf) {
+  bool hit = false;
+  for (final TallGlyph glyph in banner.tall) {
+    final int? offset = glyph.offsetOf(stripCol);
+    if (offset == null) continue;
+    hit = true;
+    final int gridRows = grid.length;
+    for (int r = 0; r < glyph.matrix.length; r++) {
+      final int dst = rowOf(glyph, r);
+      if (dst >= 0 && dst < gridRows && glyph.matrix[r][offset]) {
+        grid[dst][gridCol] = true;
+      }
+    }
+  }
+  return hit;
 }
 
 /// CRISP 5x7 pixel bitmap font, 95 glyphs for 0x20..0x7E.
@@ -137,6 +205,37 @@ const Map<String, List<int>> icons7x7 = <String, List<int>>{
   '\u{1F41B}': <int>[0x22, 0x14, 0x3E, 0x7F, 0x3E, 0x7F, 0x22], // :bug:
 };
 
+/// Id gap for `<<NNNN>>` placeholders (the app's own shortcode style):
+/// original clipart vector ids run 0..(~100), saved clipart sits below
+/// [pixelEmojiIdBase] too; the menu's pixel-emoji entries live ABOVE it
+/// ("leave a gap between original emojis and our emojis ids" - user).
+const int pixelEmojiIdBase = 1000;
+
+/// Canonical order of the port's pixel emojis: menu position [i] inserts
+/// `<<(pixelEmojiIdBase + i)>>`, and the resolver maps that id back to
+/// this entry. SSOT shared by app menu, resolver and CLI.
+final List<String> pixelEmojiChars =
+    List<String>.unmodifiable(icons7x7.keys);
+
+/// Runtime-registered glyphs as direct pixel matrices (rows x cols, true =
+/// lit) - unlike [icons7x7] these may be WIDER than 7, which is what lets
+/// real clipart art sit inline in a banner at its natural width. Heights up
+/// to the panel's 11 rows are kept NATURAL: matrices taller than the 7-row
+/// band ride in [PixelText.tall] as full-height companions instead of being
+/// squashed (the app trims/registers them before generating custom `[T]`
+/// effects, so EVERY consumer that shapes text (renderPixelText, and width
+/// derived via [textPx]/[fitText] - the single catch point for width
+/// calculation & the effects' text budgets) sees them with no further
+/// plumbing. Empty by default: CLI behaviour is unchanged.
+Map<String, List<List<bool>>> _runtimeEmojiIcons = <String, List<List<bool>>>{};
+
+/// Registers (or replaces) the runtime glyph registry. The app passes one
+/// map it keeps mutating as its glyph cache fills - later rasterisations
+/// become visible without re-registering.
+void registerRuntimeEmojiIcons(Map<String, List<List<bool>>> icons) {
+  _runtimeEmojiIcons = icons;
+}
+
 /// `:shortcode:` -> emoji replacements (insertion order preserved, matching
 /// the Python dict that `expand_shortcodes` iterates).
 const Map<String, String> shortcodes = <String, String>{
@@ -193,6 +292,7 @@ String expandShortcodes(String text) {
 PixelText renderPixelText(String text) {
   final String source = expandShortcodes(text);
   final List<List<bool>> cols = <List<bool>>[];
+  final List<TallGlyph> tall = <TallGlyph>[];
 
   for (final int rune in source.runes) {
     final String ch = String.fromCharCode(rune);
@@ -203,6 +303,28 @@ PixelText renderPixelText(String text) {
         cols.add(<bool>[
           for (final int row in icon) ((row >> bit) & 1) == 1,
         ]);
+      }
+      cols.add(_spacer);
+    } else if (_runtimeEmojiIcons[ch] != null) {
+      // Runtime glyph (app clipart): direct pixel matrix, natural width.
+      final List<List<bool>> glyph = _runtimeEmojiIcons[ch]!;
+      final int glyphRows = glyph.length;
+      if (glyphRows > _textRows) {
+        // Too tall for the band: full-height companion. Its strip columns
+        // stay empty in `rows` so scroll/width math is untouched; each
+        // effect composites it via blitTallColumn at natural size.
+        final int startCol = cols.length;
+        for (int c = 0; c < glyph[0].length; c++) {
+          cols.add(List<bool>.filled(_textRows, false));
+        }
+        tall.add(TallGlyph(startCol, glyph));
+      } else {
+        for (int c = 0; c < glyph[0].length; c++) {
+          cols.add(<bool>[
+            for (int r = 0; r < _textRows; r++)
+              (r < glyphRows && glyph[r][c]),
+          ]);
+        }
       }
       cols.add(_spacer);
     } else {
@@ -229,6 +351,7 @@ PixelText renderPixelText(String text) {
     List<List<bool>>.generate(
         _textRows, (int r) => List<bool>.generate(width, (int c) => cols[c][r])),
     width,
+    tall,
   );
 }
 
@@ -279,17 +402,16 @@ const int READABLE_PX = 5 * _wPhys;
 /// would lie: a 7x7 emoji draws 8px wide, an ASCII glyph 6px).
 ///
 /// Matches `originally `TEXT_PX_LIMITS`:
-///  * tickers (marquee/sinescroll) -> one lap per loop, >5 panels unreadable,
+///  * ticker (sinescroll) -> one lap per loop, >5 panels unreadable,
 ///  * terminal line (typewriter) -> whole line readable in the hold,
 ///  * centered boards (splitflap/glitch) -> STRICT screen-width caps,
 ///  * bounce has no cap here (its own `fitText(msg, W_PHYS - 2)` caps it).
 // ignore: constant_identifier_names — historical snake_case name kept.
 const Map<String, int> TEXT_PX_LIMITS = <String, int>{
-  'marquee': READABLE_PX, // scrolls; 5 panels/lap max
   'sinescroll': READABLE_PX, // scrolls; 5 panels/lap max
   'typewriter': 2 * (_wPhys - 6), // 76px = two terminal screens ~ 12 chars
   'splitflap': _wPhys, // strictly screen width (44px), no ticker
-  'sparkle': READABLE_PX, // keeps its marquee, SAME readability cap
+  'sparkle': READABLE_PX, // keeps its scroller, SAME readability cap
   'glitch': _wPhys, // full-bleed reveal, never scrolls
 };
 
@@ -382,7 +504,7 @@ String? clampTextForEffect(String? name, String? text) =>
     final String notice =
         '[!] --text renders ${fullW}px but $name shows at most '
         '${limit}px on screen; showing ${_pyRepr(cropped)} there - '
-        'marquee/sinescroll take long banners.';
+        'sinescroll takes a long banner.';
     return (cropped, notice);
   }
   return (cropped, null);

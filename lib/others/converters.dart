@@ -3,6 +3,7 @@ import 'package:badge_fx/custom_fx.dart' as badge_fx;
 import 'dart:ui' as ui;
 
 import 'package:badgemagic/others/byte_array_utils.dart';
+import 'package:badge_fx/pixel_text.dart';
 import 'package:badgemagic/others/clipart_image_processor.dart';
 import 'package:badgemagic/others/data_to_bytearray_converter.dart';
 import 'package:badgemagic/others/file_helper.dart';
@@ -17,6 +18,11 @@ String getFontKey(
   return '$fontFamily-${fontSize.round()}-${weight.value}-$italic';
 }
 
+/// One whole `<<id>>` placeholder, ANY digit count (the old code sniffed
+/// exactly 6 chars, which garbled 3+ digit ids). Anchored: a lone `<`
+/// must fall through to plain text.
+final RegExp _inlinePlaceholder = RegExp(r'^<<(\d{1,4})>>');
+
 class Converters {
   InlineImageProvider controllerData =
       GetIt.instance.get<InlineImageProvider>();
@@ -25,6 +31,20 @@ class Converters {
   FileHelper fileHelper = FileHelper();
 
   static final Map<String, List<List<bool>>> _characterCache = {};
+
+  /// 7x7 int matrix for a pixel-emoji menu id (empty when out of range) -
+  /// feeds the same `_buildClipartMatrix` path as vector clipart, so
+  /// height normalization/margins apply identically.
+  static List<List<int>> _pixelEmojiMatrix(int index) {
+    final int i = index - pixelEmojiIdBase;
+    if (i < 0 || i >= pixelEmojiChars.length) return <List<int>>[];
+    final List<int>? icon = icons7x7[pixelEmojiChars[i]];
+    if (icon == null) return <List<int>>[];
+    return <List<int>>[
+      for (int r = 0; r < 7; r++)
+        <int>[for (int c = 0; c < 7; c++) (icon[r] >> (6 - c)) & 1],
+    ];
+  }
 
   List<List<int>> _buildClipartMatrix(List<List<int>> imageData) {
     imageData = ClipartImageProcessor.normalizeClipartHeight(imageData);
@@ -198,14 +218,22 @@ class Converters {
       String currentText = '';
       int i = 0;
       while (i < text.length) {
-        if (text[i] == '<' && i + 5 < text.length && text[i + 5] == '>') {
-          if (currentText.isNotEmpty) {
-            segments.add({'type': 'text', 'content': currentText});
-            currentText = '';
+        if (text[i] == '<') {
+          final Match? ph = _inlinePlaceholder.firstMatch(text.substring(i));
+          if (ph == null) {
+            currentText += text[i];
+            i++;
+          } else {
+            if (currentText.isNotEmpty) {
+              segments.add({'type': 'text', 'content': currentText});
+              currentText = '';
+            }
+            segments.add({
+              'type': 'image',
+              'index': int.parse(ph.group(1)!),
+            });
+            i += ph.end;
           }
-          segments.add(
-              {'type': 'image', 'index': int.parse(text[i + 2] + text[i + 3])});
-          i += 6;
         } else if (text[i] == '|') {
           if (currentText.trim().isNotEmpty) {
             segments.add({'type': 'text', 'content': currentText.trim()});
@@ -255,18 +283,36 @@ class Converters {
           }
         } else if (segment['type'] == 'image') {
           int index = segment['index'];
-          var key = controllerData.imageCache.keys.toList()[index];
           List<List<int>> imageData;
-          if (key is List) {
-            String filename = key[0];
-            List<dynamic>? decodedData =
-                await fileHelper.readFromFile(filename);
-            final List<List<dynamic>> image =
-                decodedData!.cast<List<dynamic>>();
-            imageData = image.map((list) => list.cast<int>()).toList();
+          if (index >= pixelEmojiIdBase) {
+            // Pixel-emoji menu id -> baked 7x7 glyph on the shared path.
+            imageData = _pixelEmojiMatrix(index);
+            if (imageData.isEmpty) continue;
           } else {
-            imageData = await imageUtils
-                .generateLedHexMatrix(controllerData.vectors[index]);
+            // Value semantics — the SAME lookup the input bar's InlineImage
+            // does (insertInlineImage writes `key` / `key[1]`, never a
+            // positional ordinal), so what you see is what converts.
+            final Object key = controllerData.imageCache.keys.firstWhere(
+              (Object k) =>
+                  k == index ||
+                  (k is List && k.length > 1 && k[1] == index),
+              orElse: () => index,
+            );
+            if (key is List) {
+              String filename = key[0] as String;
+              final List<dynamic>? decodedData =
+                  await fileHelper.readFromFile(filename);
+              if (decodedData == null) continue; // file gone: drop
+              final List<List<dynamic>> image =
+                  decodedData.cast<List<dynamic>>();
+              imageData = image.map((list) => list.cast<int>()).toList();
+            } else if (index >= 0 && index < controllerData.vectors.length) {
+              imageData = await imageUtils
+                  .generateLedHexMatrix(controllerData.vectors[index]);
+            } else {
+              // Stale/unknown id (deleted clipart): drop, don't crash.
+              continue;
+            }
           }
           final clipartMatrix = _buildClipartMatrix(imageData);
           if (clipartMatrix.isEmpty) continue;
@@ -362,14 +408,22 @@ class Converters {
 
     int i = 0;
     while (i < text.length) {
-      if (text[i] == '<' && i + 5 < text.length && text[i + 5] == '>') {
-        if (currentText.isNotEmpty) {
-          segments.add({'type': 'text', 'content': currentText});
-          currentText = '';
+      if (text[i] == '<') {
+        final Match? ph = _inlinePlaceholder.firstMatch(text.substring(i));
+        if (ph == null) {
+          currentText += text[i];
+          i++;
+        } else {
+          if (currentText.isNotEmpty) {
+            segments.add({'type': 'text', 'content': currentText});
+            currentText = '';
+          }
+          segments.add({
+            'type': 'image',
+            'index': int.parse(ph.group(1)!),
+          });
+          i += ph.end;
         }
-        segments.add(
-            {'type': 'image', 'index': int.parse(text[i + 2] + text[i + 3])});
-        i += 6;
       } else if (text[i] == '|') {
         if (currentText.trim().isNotEmpty) {
           segments.add({'type': 'text', 'content': currentText.trim()});
@@ -415,21 +469,34 @@ class Converters {
         }
       } else if (segment['type'] == 'image') {
         int index = segment['index'];
-        final key = controllerData.imageCache.keys.firstWhere(
-          (cacheKey) =>
-              cacheKey == index ||
-              (cacheKey is List && cacheKey.length > 1 && cacheKey[1] == index),
-          orElse: () => index,
-        );
         List<List<int>> imageData;
-        if (key is List) {
-          String filename = key[0];
-          List<dynamic>? decodedData = await fileHelper.readFromFile(filename);
-          final List<List<dynamic>> image = decodedData!.cast<List<dynamic>>();
-          imageData = image.map((list) => list.cast<int>()).toList();
+        if (index >= pixelEmojiIdBase) {
+          // Pixel-emoji menu id -> baked 7x7 glyph on the shared path.
+          imageData = _pixelEmojiMatrix(index);
+          if (imageData.isEmpty) continue;
         } else {
-          imageData = await imageUtils
-              .generateLedHexMatrix(controllerData.vectors[index]);
+          final key = controllerData.imageCache.keys.firstWhere(
+            (cacheKey) =>
+                cacheKey == index ||
+                (cacheKey is List &&
+                    cacheKey.length > 1 &&
+                    cacheKey[1] == index),
+            orElse: () => index,
+          );
+          if (key is List) {
+            String filename = key[0];
+            List<dynamic>? decodedData = await fileHelper.readFromFile(filename);
+            if (decodedData == null) continue; // file gone: drop, don't crash
+            final List<List<dynamic>> image = decodedData.cast<List<dynamic>>();
+            imageData = image.map((list) => list.cast<int>()).toList();
+          } else if (index >= 0 && index < controllerData.vectors.length) {
+            imageData = await imageUtils
+                .generateLedHexMatrix(controllerData.vectors[index]);
+          } else {
+            // Stale/unknown id (deleted clipart): drop the placeholder
+            // instead of throwing out of messageTohex.
+            continue;
+          }
         }
         final clipartMatrix = _buildClipartMatrix(imageData);
         if (clipartMatrix.isEmpty) continue;

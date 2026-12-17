@@ -55,6 +55,9 @@ List<List<List<bool>>> fxSinescroll({required int nFrames, String? text}) {
           grid[dstR][col] = true;
         }
       }
+      // Full-height companion rides the SAME sine offset as its band row.
+      blitTallColumn(banner, srcCol, col, grid,
+          (TallGlyph g, int r) => yOffset + ((banner.rows.length - g.height) >> 1) + r);
     }
     frames.add(grid);
   }

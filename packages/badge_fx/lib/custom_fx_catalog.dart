@@ -95,7 +95,6 @@ const List<CustomFx> customFxList = [
   CustomFx(id: 'periscope', name: 'Periscope', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: a submarine scope rises, scans and retracts'),
   CustomFx(id: 'fishing', name: 'Fishing', defaultSpeed: 8, portrait: true, category: 'Portrait', text: false, description: 'Portrait: the line drops, a fish nibbles exactly once, then leaves'),
   CustomFx(id: 'sinescroll', name: 'Sinescroll', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'Amiga sine-wave scrolling text + emoji banner'),
-  CustomFx(id: 'marquee', name: 'Marquee', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'Smooth LED ticker with animated chase borders'),
   CustomFx(id: 'typewriter', name: 'Typewriter', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'Terminal typewriter with blinking block cursor'),
   CustomFx(id: 'bounce', name: 'Bounce', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'DVD-screensaver bouncing text/emoji logo'),
   CustomFx(id: 'splitflap', name: 'Splitflap', defaultSpeed: 8, portrait: false, category: 'Text effects', text: true, description: 'Airport split-flap / password-cracker glyph lock'),

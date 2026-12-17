@@ -31,6 +31,12 @@ void main() {
 
   final DateTime pinned = DateTime(2026, 1, 1, 12, 34, 56);
 
+  /// Payload source for `payloadOf`. NOTE: `marquee` here is the PINNED
+  /// python-era payload (`custom-animations/previews/png/marquee.png`) that
+  /// `native_flash_reference.txt` was generated from — the marquee EFFECT
+  /// has since been removed from the catalog (stock app features cover it),
+  /// but this sprite survives as pure test data because every reference
+  /// byte is tied to it.
   Uint8List payloadOf(String golden, {int? byteCols}) {
     final GeneratedCustomFx sheet = decodeCustomFxSpritesheet(
         File('test/fixtures/sprites/$golden.png').readAsBytesSync());

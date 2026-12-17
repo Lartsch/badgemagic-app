@@ -1,6 +1,13 @@
 import 'package:badgemagic/others/converters.dart';
+import 'package:badgemagic/providers/font_provider.dart';
 import 'package:badgemagic/providers/service_locator.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+
+/// GetIt throws on double-registration; register once per test isolate.
+void _ensureLocator() {
+  if (!GetIt.instance.isRegistered<FontProvider>()) setupLocator();
+}
 
 void main() {
   test(
@@ -27,5 +34,54 @@ void main() {
     List<String> result = Converters.convertBitmapToLEDHex(image, true);
 
     expect(result, ["1008"]);
+  });
+
+  test(
+      'default font: 4-digit pixel ids parse as images, unknown ids drop '
+      '(regression: the old 6-char sniff missed them)', () async {
+    _ensureLocator();
+    final Converters converters = Converters();
+    final List<String> plain = await converters.messageTohex('AB', false);
+    final List<String> fixed =
+        await converters.messageTohex('AB<<1000>>', false);
+    final List<String> literal = await converters.messageTohex('AB1000', false);
+    final List<String> unknown =
+        await converters.messageTohex('AB<<999>>', false);
+
+    // Pre-fix, `<<1000>>` never matched the fixed-width sniff → the input
+    // was rendered as literal characters: exactly this `literal` shape.
+    expect(fixed, isNot(equals(literal)));
+    // pixelEmojiIds[0] = rocket: its own 7x7 ink must land as a real strip.
+    // Bytes [0x08,0x1c,0x3e,0x3e,0x7f,0x1c,0x22] = icons7x7['rocket'],
+    // one LED byte per row, pad column either side.
+    expect(fixed, contains('0000081c3e3e7f1c220000'));
+    // Unknown clipart id (deleted asset / cold cache): dropped, never a
+    // RangeError out of messageTohex — output identical to plain text.
+    expect(unknown, equals(plain));
+  });
+
+  test('custom font path: placeholder parses, unknown ids drop instead of '
+      'crashing the transfer builder', () async {
+    _ensureLocator();
+    final FontProvider fonts = GetIt.instance<FontProvider>();
+    // Non-null font (unknown name -> default style, so no GoogleFonts
+    // fetch in tests) routes through _processCustomFontMessage.
+    fonts.changeFont('');
+    try {
+      final Converters converters = Converters();
+      final List<String> plain = await converters.messageTohex('AB', false);
+      final List<String> fixed =
+          await converters.messageTohex('AB<<1000>>', false);
+      final List<String> literal =
+          await converters.messageTohex('AB1000', false);
+      final List<String> unknown =
+          await converters.messageTohex('AB<<999>>', false);
+
+      expect(fixed, isNot(equals(plain))); // the emoji added real columns
+      expect(fixed, isNot(equals(literal))); // ...not as literal text
+      expect(unknown, equals(plain)); // stale id: drop, don't throw
+    } finally {
+      fonts.changeFont(null);
+    }
   });
 }

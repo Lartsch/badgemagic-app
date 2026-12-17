@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:badge_fx/fx_bounce.dart';
-import 'package:badge_fx/fx_marquee.dart';
 import 'package:badge_fx/fx_sinescroll.dart';
 import 'package:badge_fx/fx_typewriter.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,21 +41,13 @@ List<List<List<bool>>> goldenFrames(String relPath) =>
     decodeCustomFxSpritesheet(File(relPath).readAsBytesSync()).frames;
 
 void main() {
-  // All four text effects are pinned with their Python DEFAULT text
+  // All three text effects are pinned with their Python DEFAULT text
   // (the `text if text else "..."` fallthrough), 120 frames.
   test('fx_sinescroll matches golden fixtures (120 frames, default text)', () {
     verifyAgainstGolden(
       'sinescroll',
       fxSinescroll(nFrames: 120, text: null),
       goldenFrames('test/fixtures/sprites/sinescroll.png'),
-    );
-  });
-
-  test('fx_marquee matches golden fixtures (120 frames, default text)', () {
-    verifyAgainstGolden(
-      'marquee',
-      fxMarquee(nFrames: 120, text: null),
-      goldenFrames('test/fixtures/sprites/marquee.png'),
     );
   });
 

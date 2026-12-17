@@ -63,12 +63,16 @@ List<List<List<bool>>> fxGlitch({required int nFrames, String? text}) {
         List<List<bool>>.generate(_h, (_) => List<bool>.filled(_wPhys, false));
 
     final int r0 = (_h - lh) ~/ 2;
+    final int Function(TallGlyph, int) rowOf = centeredOnBand(r0, lh);
     if (lw <= _wPhys) {
       final int c0 = (_wPhys - lw) ~/ 2;
       for (int r = 0; r < lh && r0 + r < _h; r++) {
         for (int c = 0; c < lw; c++) {
           base[r0 + r][c0 + c] = label.rows[r][c];
         }
+      }
+      for (int c = 0; c < lw; c++) {
+        blitTallColumn(label, c, c0 + c, base, rowOf);
       }
     } else {
       // centre-crop reveal — the tear plays over the real label.
@@ -78,6 +82,9 @@ List<List<List<bool>>> fxGlitch({required int nFrames, String? text}) {
         for (int c = 0; c < dw; c++) {
           base[r0 + r][c] = label.rows[r][start + c];
         }
+      }
+      for (int c = 0; c < dw; c++) {
+        blitTallColumn(label, start + c, c, base, rowOf);
       }
     }
 

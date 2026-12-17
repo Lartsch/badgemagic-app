@@ -8,6 +8,7 @@ import 'package:badgemagic/models/speed.dart';
 import 'package:badgemagic/storage/badge_loader_helper.dart';
 import 'package:badgemagic/others/converters.dart';
 import 'package:badgemagic/others/custom_fx.dart';
+import 'package:badgemagic/others/emoji_text_resolver.dart';
 import 'package:badgemagic/others/globals.dart';
 import 'package:badgemagic/others/image_utils.dart';
 import 'package:badgemagic/others/toast_utils.dart';
@@ -210,9 +211,10 @@ class _HomeScreenState extends State<HomeScreen>
     if (storedFx != null) {
       try {
         // Text-based effects must come back with the user's saved text,
-        // not their built-in default.
-        final GeneratedCustomFx generated =
-            await generateCustomFx(storedFx, text: text);
+        // not their built-in default - with `<<id>>` emoji/clipart ids
+        // resolved into renderable glyphs first.
+        final GeneratedCustomFx generated = await generateCustomFx(storedFx,
+            text: text == null ? null : await EmojiTextResolver.expand(text));
         animationProvider.playCustomFx(
           id: storedFx.id,
           generated: generated,
@@ -441,8 +443,8 @@ class _HomeScreenState extends State<HomeScreen>
       inlineImageController.clear();
     }
     try {
-      final GeneratedCustomFx generated =
-          await generateCustomFx(fx, text: fx.text ? typed : null);
+      final GeneratedCustomFx generated = await generateCustomFx(fx,
+          text: fx.text ? await EmojiTextResolver.expand(typed) : null);
       if (!mounted) return;
       animationProvider.playCustomFx(
         id: fx.id,
@@ -470,8 +472,8 @@ class _HomeScreenState extends State<HomeScreen>
         return;
       }
       try {
-        final GeneratedCustomFx generated =
-            await generateCustomFx(fx, text: text);
+        final GeneratedCustomFx generated = await generateCustomFx(fx,
+            text: await EmojiTextResolver.expand(text));
         if (!mounted || seq != _textFxRefreshSeq) return;
         animationProvider.playCustomFx(
           id: fx.id,

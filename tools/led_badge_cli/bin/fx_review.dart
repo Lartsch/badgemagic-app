@@ -106,7 +106,7 @@ List<List<List<bool>>> _gen(String id, {int frames = 120}) {
   try {
     // Python's exact dispatch call site: fn(n_frames, text=clamp(...)).
     final List<List<List<bool>>> f =
-        generateFxFrames((id, null, frames));
+        generateFxFrames((id, null, frames, <String, List<List<bool>>>{}));
     if (f.isNotEmpty) return f;
   } catch (e) {
     stderr.writeln('cannot generate "$id": $e');
