@@ -124,66 +124,74 @@ class _CustomFxTabState extends State<CustomFxTab> {
             );
           },
         ),
-        // Single entry point for the at-a-glance notes (speed, Effects/
-        // Transition scope, [T] text effects, ...) - details live in a
-        // dialog so the tile grid stays compact.
-        Padding(
-          padding: EdgeInsets.fromLTRB(6.w, 0, 6.w, 2.h),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _showCustomFxHelp(context),
-              icon: Icon(Icons.help_outline, size: 15.sp),
-              label: Text(
-                l10n.customFxHelp,
-                style: TextStyle(fontSize: 10.sp),
+        Consumer<AnimationBadgeProvider>(
+          builder: (context, prov, _) {
+            return SwitchListTile(
+              dense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 6.w),
+              title: Text(
+                l10n.customFxRecommendedSpeed,
+                style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
               ),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.symmetric(horizontal: 8.w),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-            ),
-          ),
+              value: prov.customFxUseRecommendedSpeed,
+              onChanged: prov.setCustomFxUseRecommendedSpeed,
+            );
+          },
         ),
         // Search: filters the catalog live by name or effect id; a
         // clear button pops back to the full list. Kept compact
         // (isDense + small type) so the tile grid keeps most of the
-        // available height.
+        // available height. The Help entry point shares THIS row
+        // (user: its own row cost vertical height without value) -
+        // a compact !-style icon button left of the field.
         Padding(
           padding: EdgeInsets.fromLTRB(6.w, 2.h, 6.w, 4.h),
-          child: TextField(
-            onChanged: (String value) {
-              setState(() {
-                _query = value;
-                _rebuildItems();
-              });
-            },
-            style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: l10n.customFxSearch,
-              hintStyle: TextStyle(fontSize: 12.sp),
-              prefixIcon: Icon(Icons.search, size: 16.sp),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: Icon(Icons.clear, size: 16.sp),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        setState(() {
-                          _query = '';
-                          _rebuildItems();
-                        });
-                      },
-                    ),
-              contentPadding:
-                  EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8.r),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => _showCustomFxHelp(context),
+                icon: Icon(Icons.help_outline, size: 17.sp),
+                tooltip: l10n.customFxHelp,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.only(right: 4.w),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                color: colorOnSurface,
               ),
-            ),
+              Expanded(
+                child: TextField(
+                  onChanged: (String value) {
+                    setState(() {
+                      _query = value;
+                      _rebuildItems();
+                    });
+                  },
+                  style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: l10n.customFxSearch,
+                    hintStyle: TextStyle(fontSize: 12.sp),
+                    prefixIcon: Icon(Icons.search, size: 16.sp),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: Icon(Icons.clear, size: 16.sp),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              setState(() {
+                                _query = '';
+                                _rebuildItems();
+                              });
+                            },
+                          ),
+                    contentPadding:
+                        EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -198,46 +206,44 @@ class _CustomFxTabState extends State<CustomFxTab> {
                   ),
                 )
               : ListView.builder(
-            padding: EdgeInsets.only(bottom: 12.h),
-            itemCount: _items.length,
-            itemBuilder: (BuildContext context, int index) {
-              final _FxListItem item = _items[index];
-              if (item.header != null) {
-                return Padding(
-                  padding: EdgeInsets.fromLTRB(6.w, 10.h, 6.w, 2.h),
-                  child: Text(
-                    item.header!,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w700,
-                      color: colorOnSurface,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final CustomFx fx in item.effects!)
-                    Expanded(
-                      child: CustomFxTile(
-                        fx: fx,
-                        selected: widget.selectedFxId == fx.id,
-                        onTap: () => widget.onFxSelected?.call(fx),
-                      ),
-                    ),
-                  // Under-filled rows: invisible spacers so every real tile
-                  // keeps exactly its 1/N slot instead of stretching to
-                  // fill the remaining width.
-                  for (int i = item.effects!.length;
-                      i < _perRow;
-                      i++)
-                    const Expanded(child: SizedBox()),
-                ],
-              );
-            },
-          ),
+                  padding: EdgeInsets.only(bottom: 12.h),
+                  itemCount: _items.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final _FxListItem item = _items[index];
+                    if (item.header != null) {
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(6.w, 10.h, 6.w, 2.h),
+                        child: Text(
+                          item.header!,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w700,
+                            color: colorOnSurface,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final CustomFx fx in item.effects!)
+                          Expanded(
+                            child: CustomFxTile(
+                              fx: fx,
+                              selected: widget.selectedFxId == fx.id,
+                              onTap: () => widget.onFxSelected?.call(fx),
+                            ),
+                          ),
+                        // Under-filled rows: invisible spacers so every real tile
+                        // keeps exactly its 1/N slot instead of stretching to
+                        // fill the remaining width.
+                        for (int i = item.effects!.length; i < _perRow; i++)
+                          const Expanded(child: SizedBox()),
+                      ],
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -297,6 +303,7 @@ class CustomFxTile extends StatelessWidget {
     );
   }
 }
+
 /// Popup holding the at-a-glance notes for the custom-animation tab
 /// (speed dial scope, Effects/Transition disclaimer, `[T]` text effects,
 /// tap-to-preview behavior, rotate-180) - kept off the list so the tile

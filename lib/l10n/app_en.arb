@@ -71,6 +71,7 @@
   "customFxHelpText": "Effects marked with [T] render the text you type at the top. Long text is cropped - never rejected - to what each effect can show.",
   "customFxHelpTap": "Tap a tile to run it in the preview above; tap it again to stop it. The first select computes all frames on your phone and can take a brief moment.",
   "customFxHelpRotate": "The Rotate 180 deg switch flips the selected effect - handy if the badge is mounted upside down.",
+  "customFxRecommendedSpeed": "Recommended speed",
   "pacman": "Pacman",
   "chevron": "Chevron",
   "diamond": "Diamond",

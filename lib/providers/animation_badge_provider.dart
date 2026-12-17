@@ -101,6 +101,9 @@ class AnimationBadgeProvider extends ChangeNotifier {
   GeneratedCustomFx? _customFxGenerated;
   bool _customFxRotate180 = false;
   int _customFxIntervalMs = 150;
+  bool _customFxUseRecommendedSpeed = true;
+  int? _customFxRecommendedIntervalMs;
+  int? _customFxManualIntervalMs;
 
   bool get isGifActive => _isGif;
   List<List<List<bool>>>? get gifFrames => _gifFrames;
@@ -114,6 +117,12 @@ class AnimationBadgeProvider extends ChangeNotifier {
   /// Whether custom animations are flashed rotated 180° (script's
   /// `--rotate-180` option).
   bool get customFxRotate180 => _customFxRotate180;
+
+  /// Whether a selected custom animation uses its catalog recommended
+  /// speed (`CustomFx.defaultSpeed`, the 1..8 "recommended" value) for
+  /// both preview playback and the transfer, instead of the user's manual
+  /// speed-dial choice. On by default.
+  bool get customFxUseRecommendedSpeed => _customFxUseRecommendedSpeed;
 
   final Set<BadgeEffect?> _currentEffect = {};
 
@@ -136,15 +145,26 @@ class AnimationBadgeProvider extends ChangeNotifier {
   /// Playback mirrors the GIF path frame-for-frame, but [GeneratedCustomFx.
   /// hexSegments] keeps the full-length payload so transfers use one
   /// Mode.animation message instead of the 8-frame Mode.fixed split.
+  ///
+  /// [previewIntervalMs] is the recommended (catalog `defaultSpeed`-derived)
+  /// preview interval, [manualIntervalMs] the one implied by the user's
+  /// manual speed-dial choice; which one plays is resolved by
+  /// [_applyCustomFxFrames] through [customFxUseRecommendedSpeed].
   void playCustomFx({
     required String id,
     required GeneratedCustomFx generated,
     int? previewIntervalMs,
+    int? manualIntervalMs,
   }) {
     _isCustomFx = true;
     _customFxId = id;
     _customFxGenerated = generated;
-    if (previewIntervalMs != null) _customFxIntervalMs = previewIntervalMs;
+    if (previewIntervalMs != null) {
+      _customFxRecommendedIntervalMs = previewIntervalMs;
+    }
+    if (manualIntervalMs != null) {
+      _customFxManualIntervalMs = manualIntervalMs;
+    }
     _isGif = false;
     _gifFrames = null;
     _applyCustomFxFrames();
@@ -163,6 +183,13 @@ class AnimationBadgeProvider extends ChangeNotifier {
         : generated.hexSegments;
     _animationIndex = 0;
     _currentAnimation = GifBadgeAnimation(frames);
+    // Speed switch read at the moment the speed is applied: every
+    // (re)apply - selection, rotate toggle, text refresh, switch
+    // toggle - re-resolves recommended vs manual interval.
+    final int? chosenIntervalMs = _customFxUseRecommendedSpeed
+        ? _customFxRecommendedIntervalMs
+        : _customFxManualIntervalMs;
+    if (chosenIntervalMs != null) _customFxIntervalMs = chosenIntervalMs;
     _animationSpeed = _customFxIntervalMs * 1000;
     _timer?.cancel();
     startTimer();
@@ -176,6 +203,30 @@ class AnimationBadgeProvider extends ChangeNotifier {
       _applyCustomFxFrames();
     }
     notifyListeners();
+  }
+
+  /// Toggles the per-effect recommended-speed option: while on (the
+  /// default), a selected custom animation plays and transfers at its
+  /// catalog `CustomFx.defaultSpeed` (the 1..8 recommended value); while
+  /// off, the user's manual speed-dial choice governs as before.
+  /// Re-applies the active effect so the preview speed flips immediately.
+  void setCustomFxUseRecommendedSpeed(bool useRecommended) {
+    if (useRecommended == _customFxUseRecommendedSpeed) return;
+    _customFxUseRecommendedSpeed = useRecommended;
+    if (_isCustomFx && _customFxGenerated != null) {
+      _applyCustomFxFrames();
+    }
+    notifyListeners();
+  }
+
+  /// The 1-8 speed level a custom-fx transfer must use: the catalog's
+  /// recommended [CustomFx.defaultSpeed] while the recommended-speed
+  /// option is on, otherwise the level the user picked on the speed dial.
+  int _customFxTransferSpeed(int dialSpeed) {
+    if (!_customFxUseRecommendedSpeed) return dialSpeed;
+    final String? id = _customFxId;
+    if (id == null) return dialSpeed;
+    return customFxById(id)?.defaultSpeed ?? dialSpeed;
   }
 
   void clearCustomFx() {
@@ -203,6 +254,10 @@ class AnimationBadgeProvider extends ChangeNotifier {
   }
 
   void calculateDuration(int speed) {
+    // While the recommended-speed option governs an active custom effect,
+    // the dial must not override its preview speed - the per-effect
+    // default owns it until the option is switched off again.
+    if (_isCustomFx && _customFxUseRecommendedSpeed) return;
     int idx = getAnimationIndex() ?? 0;
     int newSpeed;
     if (idx == 9 ||
@@ -498,7 +553,8 @@ class AnimationBadgeProvider extends ChangeNotifier {
       return null;
     }
     if (isCustomFxActive && _customFxHex != null) {
-      await customTransferFxAnimation(sink, _customFxHex!, selectedSpeed);
+      await customTransferFxAnimation(
+          sink, _customFxHex!, _customFxTransferSpeed(selectedSpeed));
       return null;
     }
     final int aniIndex = getAnimationIndex() ?? 0;
@@ -810,7 +866,8 @@ class AnimationBadgeProvider extends ChangeNotifier {
     }
 
     if (isCustomFxActive && _customFxHex != null) {
-      await customTransferFxAnimation(capture, _customFxHex!, speedLevel,
+      await customTransferFxAnimation(
+          capture, _customFxHex!, _customFxTransferSpeed(speedLevel),
           skipAdapterCheck: true);
       return payload;
     }

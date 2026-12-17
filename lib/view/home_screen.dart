@@ -97,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen>
   static const _effectsKey = 'badge_effects';
   static const _customFxKey = 'badge_custom_fx';
   static const _customFxRotateKey = 'badge_custom_fx_rotate180';
+  static const _customFxRecommendedSpeedKey =
+      'badge_custom_fx_recommended_speed';
   bool _hasCheckedThisSession = false;
 
   Timer? _debounceTimer;
@@ -187,6 +189,11 @@ class _HomeScreenState extends State<HomeScreen>
     final effects = prefs.getStringList(_effectsKey);
     animationProvider
         .setCustomFxRotate180(prefs.getBool(_customFxRotateKey) ?? false);
+    // Recommended speed stays on unless the user turned it off before -
+    // the default (fresh install AND existing users) is the catalog's
+    // per-effect recommended value.
+    animationProvider.setCustomFxUseRecommendedSpeed(
+        prefs.getBool(_customFxRecommendedSpeedKey) ?? true);
     if (text != null) {
       inlineImageController.text = text;
     }
@@ -210,6 +217,8 @@ class _HomeScreenState extends State<HomeScreen>
           id: storedFx.id,
           generated: generated,
           previewIntervalMs: customFxPreviewIntervalMs(storedFx.defaultSpeed),
+          manualIntervalMs:
+              customFxPreviewIntervalMs(speedDialProvider.getOuterValue()),
         );
         _selectedFxId = storedFx.id;
       } catch (e) {
@@ -271,6 +280,8 @@ class _HomeScreenState extends State<HomeScreen>
     }
     await prefs.setBool(
         _customFxRotateKey, animationProvider.customFxRotate180);
+    await prefs.setBool(_customFxRecommendedSpeedKey,
+        animationProvider.customFxUseRecommendedSpeed);
   }
 
   Future<void> _loadBadgeDataFromDisk(String badgeFilename) async {
@@ -437,6 +448,8 @@ class _HomeScreenState extends State<HomeScreen>
         id: fx.id,
         generated: generated,
         previewIntervalMs: customFxPreviewIntervalMs(fx.defaultSpeed),
+        manualIntervalMs:
+            customFxPreviewIntervalMs(speedDialProvider.getOuterValue()),
       );
       setState(() => _selectedFxId = fx.id);
     } catch (e) {
@@ -464,6 +477,8 @@ class _HomeScreenState extends State<HomeScreen>
           id: fx.id,
           generated: generated,
           previewIntervalMs: customFxPreviewIntervalMs(fx.defaultSpeed),
+          manualIntervalMs:
+              customFxPreviewIntervalMs(speedDialProvider.getOuterValue()),
         );
         setState(() {});
       } catch (e) {
