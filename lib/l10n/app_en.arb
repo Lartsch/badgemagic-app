@@ -63,6 +63,8 @@
   "customAnimations": "Custom",
   "rotate180": "Rotate 180°",
   "customFxHelp": "Help",
+  "customFxSearch": "Search animations",
+  "customFxNoResults": "No matching animations",
   "customFxHelpTitle": "Custom animations - good to know",
   "customFxHelpSpeed": "Effect speed is chosen as usual in the Speed tab - the dial drives both the preview at the top and how fast the badge plays the effect.",
   "customFxHelpTabs": "Settings from the Effects and Transition tabs do NOT apply here: custom animations are transferred as standalone frame sets, without invert, flash or transition ordering.",

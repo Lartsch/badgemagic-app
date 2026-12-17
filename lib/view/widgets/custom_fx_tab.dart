@@ -38,15 +38,27 @@ class _FxListItem {
 class _CustomFxTabState extends State<CustomFxTab> {
   static const int _itemsPerRow = 3;
 
-  late final List<_FxListItem> _items;
+  List<_FxListItem> _items = <_FxListItem>[];
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
+    _rebuildItems();
+  }
+
+  /// (Re)group [customFxList] into header/row items for the current
+  /// [_query] - case-insensitive match over name AND id.
+  void _rebuildItems() {
     _items = <_FxListItem>[];
+    final String q = _query.trim().toLowerCase();
     String? lastCategory;
     final List<CustomFx> buffer = <CustomFx>[];
     for (final CustomFx fx in customFxList) {
+      final bool match = q.isEmpty ||
+          fx.name.toLowerCase().contains(q) ||
+          fx.id.toLowerCase().contains(q);
+      if (!match) continue;
       if (fx.category != lastCategory) {
         lastCategory = fx.category;
         // Flush pending tiles first so a category switch never strands or
@@ -110,8 +122,57 @@ class _CustomFxTabState extends State<CustomFxTab> {
             ),
           ),
         ),
+        // Search: filters the catalog live by name or effect id; a
+        // clear button pops back to the full list. Kept compact
+        // (isDense + small type) so the tile grid keeps most of the
+        // available height.
+        Padding(
+          padding: EdgeInsets.fromLTRB(6.w, 2.h, 6.w, 4.h),
+          child: TextField(
+            onChanged: (String value) {
+              setState(() {
+                _query = value;
+                _rebuildItems();
+              });
+            },
+            style: TextStyle(fontSize: 12.sp, color: colorOnSurface),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l10n.customFxSearch,
+              hintStyle: TextStyle(fontSize: 12.sp),
+              prefixIcon: Icon(Icons.search, size: 16.sp),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: Icon(Icons.clear, size: 16.sp),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () {
+                        setState(() {
+                          _query = '';
+                          _rebuildItems();
+                        });
+                      },
+                    ),
+              contentPadding:
+                  EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          ),
+        ),
         Expanded(
-          child: ListView.builder(
+          child: _items.isEmpty
+              ? Center(
+                  child: Text(
+                    l10n.customFxNoResults,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: colorOnSurface,
+                    ),
+                  ),
+                )
+              : ListView.builder(
             padding: EdgeInsets.only(bottom: 12.h),
             itemCount: _items.length,
             itemBuilder: (BuildContext context, int index) {

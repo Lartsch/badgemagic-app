@@ -490,7 +490,6 @@ class _HomeScreenState extends State<HomeScreen>
             body: SafeArea(
               child: LayoutBuilder(
                 builder: (context, layoutConstraints) {
-                  final bool isPhone = layoutConstraints.maxWidth < 600;
                   final bool isHeightConstrained =
                       layoutConstraints.maxHeight < 650;
 
@@ -899,7 +898,13 @@ class _HomeScreenState extends State<HomeScreen>
                     child: actionButtons,
                   );
 
-                  if (isPhone && !isHeightConstrained) {
+                  // The fill layout (tab view expands into every spare
+                  // pixel) needs room - gate it on HEIGHT, not on the
+                  // phone width check: wide desktop windows with
+                  // height >= 650 used to fall into the scroll branch
+                  // below, which pins the tab box to 240..380px and
+                  // leaves the rest of the window dead.
+                  if (!isHeightConstrained) {
                     return Column(
                       children: [
                         badgePreview,
