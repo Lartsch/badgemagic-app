@@ -7,7 +7,25 @@ across the Flutter app and the `led-badge` CLI. Status key:
 - 🔨 in progress
 - ⬜ backlog / waiting
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
+
+## Animation authoring
+
+| # | Item | Scope | Status | Notes |
+|---|------|-------|--------|-------|
+| A1 | Future: users define animations IN the app — code snippets that render to animation (maybe JS, engine TBD) | app (CLI?) | ⬜ | User idea 2026-12-17; tech choice explicitly open (JS? Dart? Lua?). Sketch: a snippet sandboxes down to our frame contract — `List<List<List<bool>>>` / 120 frames × 11 × 44 — rendered as a catalog-style `[T]` entry, so it reuses pack/to-LED-hex/transfer untouched. Open questions: **runtime** (QuickJS via `flutter_js`, Dart isolate with a restricted API, or WASM), **untrusted-code safety** (CPU/time budget per frame, no I/O), authoring UX (in-app editor + live preview like fx_review, asset/clipart access from snippets), versioning/sharing/export of snippet definitions, and whether snippets ever leave the device (project share links vs CLI parity). Blocked by nothing — decide after emoji + F1 campaign. |
+
+## Emoji
+
+| # | Item | Scope | Status | Notes |
+|---|------|-------|--------|-------|
+| E1 | Future: unify on clipart-style emojis ONLY — translate OUR pixel emojis into the app's clipart system and drop the whole new emoji logic ("no more customs") | both | ⬜ | User idea 2026-12-17, to decide **after** the emoji campaign verdict (the dual-family design ships first). Today: TWO families — clipart `<<id>>` (< `pixelEmojiIdBase`) and the port's pixel emojis (ids ≥ 1000, baked `icons7x7`, menu painter branch, `_pixelEmojiMatrix`, input-bar PNGs, pixel branches in all 3 parser paths). Future state: materialize the 20 `icons7x7` glyphs as *clipart assets* (SVG vectors / saved-clipart entries in `imageCache`), then delete `pixelEmojiIdBase`/`pixelEmojiChars`, the pixel branches, and the menu's special painter — ONE id family, one lookup path, one input-bar code path. CLI follows: `:shortcode:` resolves to the same clipart assets instead of its baked table (asset packaging needed). Payoff: single pipeline, no id-gap bookkeeping; cost: re-home 20 emoji as assets + rewire menu/resolver/converters/cache + CLI bundling. |
+
+## Typography
+
+| # | Item | Scope | Status | Notes |
+|---|------|-------|--------|-------|
+| F1 | After the emoji campaign closes: drop OUR letter font, use the app's fonts for our animations | both | ⬜ | Gated on emoji completion (backlog first item, per user 2026-12-17). Our font = `font5x7` in `packages/badge_fx/lib/pixel_text.dart` (the ASCII source of truth for all 6 text effects — sinescroll/typewriter/bounce/splitflap/sparkle/glitch — plus the `textPx`/`fitText`/`TEXT_PX_LIMITS` width budgets, which assume 6px/glyph incl. spacer). `badge_fx` is SHARED with the CLI, so a pure-Dart conversion of the app's font pipeline is needed or the CLI inherits the change too. Expect churn: every text-effect golden contains ASCII → re-bless + user GIF/device review round; per-glyph width metric and the `?` fallback path must be redefined; tall companion layer (emoji, in progress) must land first so both glyph sources composite the same way. |
 
 ## Speed
 
